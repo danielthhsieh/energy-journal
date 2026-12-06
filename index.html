@@ -965,9 +965,8 @@
         .sv-weeklabel small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
         .sv-body { margin: 0 -14px; }
         .sv-body svg { display: block; width: 100%; height: auto; }
-        .sv-body .bs { fill: rgba(255,255,255,0.035); stroke: rgba(255,255,255,0.16); stroke-width: 1; }
-        .sv-body .bm { stroke: #1d1828; stroke-width: 0.9; stroke-linejoin: round; transition: fill 0.25s ease; }
-        .sv-body .bd { fill: none; stroke: rgba(0,0,0,0.28); stroke-width: 0.8; }
+        .sv-body .bs { fill: rgba(255,255,255,0.06); stroke: #1d1828; stroke-width: 1.4; stroke-linejoin: round; }   /* 不追蹤的部位 */
+        .sv-body .bm { stroke: #1d1828; stroke-width: 1.4; stroke-linejoin: round; transition: fill 0.25s ease; }   /* 縫線＝卡片底色，肌肉一塊一塊分開 */
         .sv-body .bl { stroke: rgba(232,220,200,0.18); stroke-width: 0.7; fill: none; }
         .sv-body .bl.on { stroke: rgba(240,184,136,0.75); }
         .sv-body .bdot { fill: rgba(232,220,200,0.3); }
@@ -975,7 +974,7 @@
         .sv-body .bt { font-size: 12px; fill: rgba(232,220,200,0.36); font-family: inherit; }
         .sv-body .bt.on { fill: var(--text); }
         .sv-body .bh { font-size: 12px; fill: var(--text-muted); text-anchor: middle; letter-spacing: 2px; }
-        .bm.lv0 { fill: rgba(255,255,255,0.09); }
+        .bm.lv0 { fill: rgba(255,255,255,0.15); }
         .bm.lv1 { fill: rgba(240,168,104,0.22); }
         .bm.lv2 { fill: rgba(240,168,104,0.38); }
         .bm.lv3 { fill: rgba(240,168,104,0.56); }
@@ -3361,52 +3360,83 @@
         // 座標：x 以身體中線為 0、往外為正，只畫一半，另一半鏡射；y 由上往下。
         // 標註：正面的名稱排在左邊、背面的排在右邊，引線從肌群上的錨點拉到名稱。
         const BODY_VIEW = { w: 340, h: 404, frontX: 118, backX: 222, labelL: 64, labelR: 278 };
-        const BODY_SIL = [
-            'M0,66 L7,66 C10,72 22,74 33,77 C42,80 47,90 46,104 L37,110 C35,130 30,152 25,172 C27,184 31,194 31,206 C24,212 12,216 0,218 Z',   // 軀幹
-            'M38,106 L46,104 C49,116 49,140 48,160 C50,184 51,204 51,226 L43,227 C42,206 41,186 39,164 C37,146 37,124 38,106 Z',              // 手臂
-            'M1,216 C12,214 24,210 31,206 C33,232 31,262 27,290 C28,316 26,344 22,368 L23,380 L9,381 L10,368 C8,344 6,316 7,292 C5,264 2,240 1,216 Z',   // 腿
-            'M43,226 C47,225 51,226 52,230 C53,238 51,246 47,247 C44,246 42,240 42,232 Z'   // 手
+        // 參考公開的肌肉分區圖（2026-12-06 比對 body-muscles 示範頁等）：整個身體鋪滿肌肉塊、塊與塊之間留縫，
+        // 大肌群拆成幾塊（胸上／下、腹直肌三排、股四頭三塊、腿後兩塊、斜方肌上中下）。路徑是自己畫的，沒有複製別人的資料。
+        // [肌群 id 或 null, 路徑]；null 是不追蹤的部位（頸、前臂、手、小腿⋯），只畫底色。
+        const BODY_FRONT = [
+            [null, 'M0,57 L8,57 C9,63 11,68 15,72 L0,76 Z'],                                   // 頸
+            [null, 'M10,63 C14,70 22,74 31,77 L17,75 C13,72 11,68 10,63 Z'],                    // 上斜方（前面看得到的一點）
+            ['chest', 'M2,80 L16,77 C23,77 28,79 32,81 C31,85 30,89 29,93 L2,94 Z'],          // 胸大肌上部
+            ['chest', 'M2,97 L29,96 C32,101 33,107 31,112 C25,118 13,120 2,117 Z'],           // 胸大肌下部
+            ['side-delt', 'M38,78 C45,80 49,88 48,99 C48,104 46,108 44,111 L42,104 L43,89 C42,84 40,80 38,78 Z'],
+            ['front-delt', 'M33,79 C37,79 40,82 41,87 L41,104 L37,111 C35,104 33,98 31,93 C31,88 32,83 33,79 Z'],
+            ['biceps', 'M37,114 L43,112 C47,117 49,127 48,139 C47,148 45,155 43,159 L40,159 C39,148 38,135 37,122 Z'],
+            [null, 'M44,113 C47,113 49,117 50,123 L50,149 C50,154 49,157 47,160 C48,148 48,128 44,113 Z'],   // 上臂外側
+            [null, 'M45,162 L49,161 C52,176 53,196 52,224 L48,224 C48,200 47,180 45,162 Z'],    // 前臂外側
+            [null, 'M39,163 L43,163 C45,182 46,202 46,224 L43,225 C42,204 40,184 39,163 Z'],   // 前臂內側
+            [null, 'M43,228 L52,227 C54,233 54,241 51,248 C48,250 45,248 43,243 Z'],            // 手
+            ['serratus', 'M30,117 L35,114 L34,120 L30,122 Z'],
+            ['serratus', 'M30,124 L34,122 L33,128 L30,130 Z'],
+            ['serratus', 'M30,132 L33,130 L32,136 L29,138 Z'],
+            ['abs', 'M2,121 L12,120 L12,133 L2,134 Z'],
+            ['abs', 'M2,137 L12,136 L12,150 L2,151 Z'],
+            ['abs', 'M2,154 L12,153 L12,167 L2,168 Z'],
+            ['abs', 'M2,171 L12,170 C12,182 11,192 8,200 L2,203 Z'],
+            ['obliques', 'M15,121 L28,124 C29,140 28,154 26,166 C29,176 30,186 28,197 L15,198 C14,186 15,170 15,156 Z'],
+            [null, 'M2,206 L10,203 L28,200 C30,204 31,208 30,212 C22,214 12,218 2,222 Z'],      // 下腹與鼠蹊
+            [null, 'M3,224 L14,221 C12,236 11,248 10,256 C7,250 5,238 3,224 Z'],                // 內收肌
+            ['quads', 'M16,219 C20,217 24,219 25,223 C26,244 24,264 20,281 L17,283 C14,264 13,240 16,219 Z'],   // 股直肌
+            ['quads', 'M27,215 L31,213 C34,234 33,258 29,279 C28,284 26,287 23,287 C26,264 28,238 27,215 Z'],   // 股外側肌
+            ['quads', 'M10,258 C13,257 15,263 16,271 C16,279 14,285 11,287 C9,282 8,274 8,266 Z'],             // 股內側肌
+            [null, 'M10,290 L25,290 C26,295 25,300 23,304 L12,304 C10,300 9,295 10,290 Z'],     // 膝
+            [null, 'M17,306 L25,306 C26,326 24,348 21,366 L18,366 C18,346 17,326 17,306 Z'],    // 脛前
+            [null, 'M9,306 L15,306 C15,326 16,346 16,366 L12,366 C10,346 9,326 9,306 Z'],       // 小腿內側
+            [null, 'M11,369 L22,369 L24,380 L9,381 Z']                                          // 腳
         ];
-        const BODY_FRONT = {
-            'side-delt': 'M37,79 C44,81 47,90 46,103 L42,106 C43,96 42,87 37,82 Z',
-            'front-delt': 'M28,82 C34,79 40,83 41,92 C41,99 39,104 37,108 C35,100 32,92 26,87 Z',
-            'chest': 'M2,86 C10,82 22,82 28,86 C34,93 35,104 31,112 C24,118 12,119 2,116 Z',
-            'biceps': 'M38,112 C43,111 47,120 47,134 C47,146 45,154 42,158 C40,150 39,140 39,128 Z',
-            'serratus': 'M31,116 C34,121 34,131 31,141 L27,139 C29,131 29,123 28,118 Z',
-            'abs': 'M1,119 L12,119 C13,140 13,166 12,194 L1,197 Z',
-            'obliques': 'M14,121 L26,118 C28,136 27,156 25,172 C27,180 28,188 27,196 L14,194 C15,170 15,146 14,121 Z',
-            'quads': 'M5,222 C13,217 24,213 29,212 C31,236 29,260 25,282 C21,289 13,289 9,283 C6,264 4,242 5,222 Z'
-        };
-        const BODY_BACK = {
-            'mid-back': 'M0,64 L6,64 C11,71 22,74 32,78 C25,86 18,98 12,116 C8,126 4,134 0,142 Z',
-            'lats': 'M14,114 C22,113 31,111 36,110 C35,128 31,150 25,170 C19,173 13,172 9,168 C11,150 13,132 14,114 Z',
-            'rotator-cuff': 'M15,96 C20,89 27,87 32,90 C34,98 32,106 28,111 C22,112 17,108 15,102 Z',
-            'rear-delt': 'M33,79 C41,81 46,89 46,101 L43,106 C41,97 37,89 30,85 Z',
-            'triceps': 'M38,110 C43,109 47,118 47,132 C47,145 45,154 42,160 C40,150 39,138 39,124 Z',
-            'erectors': 'M1,140 L7,140 C8,158 8,178 8,198 L1,200 Z',
-            'glute-med': 'M15,186 C22,182 29,188 30,199 C25,203 19,203 14,199 Z',
-            'glutes': 'M1,202 C10,198 22,199 30,205 C32,217 28,229 20,233 C12,235 5,231 1,225 Z',
-            'hams': 'M5,238 C12,234 23,234 28,240 C30,258 28,274 25,286 C20,291 12,291 9,285 C7,268 6,252 5,238 Z'
-        };
+        const BODY_BACK = [
+            [null, 'M0,57 L8,57 C9,61 10,64 11,66 L0,66 Z'],                                    // 頸
+            [null, 'M0,68 L10,66 C13,72 21,75 31,78 C22,81 12,84 0,86 Z'],                      // 上斜方
+            ['mid-back', 'M0,89 C10,86 20,84 29,83 C24,87 19,91 16,96 L14,105 L0,107 Z'],      // 中斜方（含菱形肌）
+            ['mid-back', 'M0,110 L14,108 C11,118 6,128 0,140 Z'],                               // 下斜方
+            ['side-delt', 'M40,79 C46,82 49,90 48,100 C48,104 46,108 44,111 L45,93 C44,87 42,82 40,79 Z'],
+            ['rear-delt', 'M31,80 C37,79 41,82 43,87 L44,100 L42,109 C39,102 35,96 30,92 Z'],
+            ['rotator-cuff', 'M17,98 C21,93 27,92 31,95 C34,101 33,108 30,113 L19,113 C17,108 16,103 17,98 Z'],
+            [null, 'M21,116 L32,115 C34,118 35,121 35,124 L24,122 Z'],                          // 大圓肌
+            ['triceps', 'M37,113 L41,112 C42,126 43,140 44,152 L41,158 C39,146 38,130 37,113 Z'],   // 長頭
+            ['triceps', 'M43,112 L47,112 C49,121 50,134 49,146 L46,151 C45,138 44,124 43,112 Z'],   // 外側頭
+            [null, 'M45,162 L49,161 C52,176 53,196 52,224 L48,224 C48,200 47,180 45,162 Z'],
+            [null, 'M39,163 L43,163 C45,182 46,202 46,224 L43,225 C42,204 40,184 39,163 Z'],
+            [null, 'M43,228 L52,227 C54,233 54,241 51,248 C48,250 45,248 43,243 Z'],
+            ['lats', 'M17,116 L22,124 L35,127 C35,138 32,151 27,166 C21,172 15,176 10,178 L9,150 C12,138 14,126 17,116 Z'],
+            ['erectors', 'M1,143 L7,143 L8,178 C8,186 8,194 7,201 L1,203 Z'],
+            [null, 'M10,181 C16,179 22,175 27,170 C28,176 28,181 27,184 C21,186 15,190 10,195 Z'],   // 腰背筋膜
+            ['glute-med', 'M12,198 C18,191 24,187 29,187 C31,192 31,198 30,203 C24,201 18,200 12,200 Z'],
+            ['glutes', 'M1,206 C8,202 20,202 30,206 C32,217 30,229 23,235 C15,238 7,236 1,231 Z'],
+            ['hams', 'M17,241 L28,239 C30,257 29,273 26,287 L20,289 C20,273 19,257 17,241 Z'],      // 股二頭肌
+            ['hams', 'M4,241 L15,241 C17,257 18,273 18,289 L11,289 C8,275 6,259 4,241 Z'],         // 半腱肌
+            [null, 'M10,292 L25,292 L24,302 L11,302 Z'],                                         // 膝窩
+            [null, 'M17,305 C22,303 26,309 26,321 C26,331 24,339 20,343 L17,341 Z'],            // 腓腸肌外側
+            [null, 'M10,305 C13,303 16,305 16,311 L16,341 C12,339 9,331 9,321 C9,313 9,308 10,305 Z'],   // 腓腸肌內側
+            [null, 'M11,346 L22,346 C21,355 20,362 19,368 L13,368 C12,361 11,353 11,346 Z'],    // 跟腱
+            [null, 'M11,370 L21,370 L22,380 L10,381 Z']
+        ];
         // [肌群, 錨點 x（離中線）, 錨點 y, 名稱的 y]；名稱的 y 依錨點排好，引線不交叉
         const BODY_FRONT_LABELS = [
-            ['front-delt', 34, 92, 80], ['side-delt', 45, 96, 97], ['chest', 18, 100, 114], ['serratus', 30, 128, 130],
-            ['biceps', 43, 134, 146], ['abs', 7, 150, 162], ['obliques', 21, 162, 178], ['quads', 18, 250, 252]
+            ['front-delt', 36, 92, 80], ['side-delt', 46, 96, 97], ['chest', 17, 102, 114], ['serratus', 32, 126, 130],
+            ['biceps', 43, 135, 146], ['abs', 7, 144, 162], ['obliques', 21, 160, 178], ['quads', 20, 250, 252]
         ];
         const BODY_BACK_LABELS = [
-            ['mid-back', 10, 92, 72], ['rear-delt', 40, 94, 88], ['rotator-cuff', 24, 99, 104], ['triceps', 43, 132, 124],
-            ['lats', 22, 138, 140], ['erectors', 4, 170, 164], ['glute-med', 23, 192, 188], ['glutes', 16, 216, 212], ['hams', 17, 262, 262]
+            ['mid-back', 8, 96, 72], ['rear-delt', 38, 92, 88], ['rotator-cuff', 25, 103, 104], ['triceps', 45, 132, 124],
+            ['lats', 22, 145, 142], ['erectors', 4, 170, 164], ['glute-med', 22, 194, 188], ['glutes', 16, 220, 212], ['hams', 17, 264, 262]
         ];
 
-        function bodyFigure(cx, shapes, details, week, max) {
+        function bodyFigure(cx, plates, week, max) {
             const half = inner => `<g transform="translate(${cx} 0)">${inner}<g transform="scale(-1 1)">${inner}</g></g>`;
-            const sil = BODY_SIL.map(d => `<path class="bs" d="${d}"/>`).join('');
-            const muscles = Object.entries(shapes).map(([id, d]) => {
-                const c = week && week.muscles[id];
-                return `<path class="bm lv${heatLevel(c, max)}" d="${d}"><title>${MUSCLE_BY_ID[id].name}</title></path>`;
+            const paths = plates.map(([id, d]) => {
+                if (!id) return `<path class="bs" d="${d}"/>`;
+                return `<path class="bm lv${heatLevel(week && week.muscles[id], max)}" d="${d}"><title>${MUSCLE_BY_ID[id].name}</title></path>`;
             }).join('');
-            return `<g transform="translate(${cx} 0)"><ellipse class="bs" cx="0" cy="40" rx="15" ry="19"/><rect class="bs" x="-6" y="56" width="12" height="12"/></g>`
-                + half(sil + muscles) + `<g transform="translate(${cx} 0)">${details}</g>`;
+            return `<g transform="translate(${cx} 0)"><ellipse class="bs" cx="0" cy="38" rx="14" ry="18"/></g>` + half(paths);
         }
         function bodyLabels(list, cx, side, week) {
             const V = BODY_VIEW;
@@ -3426,11 +3456,9 @@
             const mon = sView.selWeek;
             document.getElementById('svWeekLabel').innerHTML = `${shortMD(mon)}–${shortMD(weekSunday(mon))}<small>${mon === thisMonday() ? '這週' : ''}</small>`;
             document.getElementById('svWeekNext').disabled = mon >= thisMonday();
-            const absLines = '<path class="bd" d="M-12,138 H12 M-12,157 H12 M-12,176 H12 M0,119 V196"/>';
-            const spine = '<path class="bd" d="M0,64 V204"/>';
             document.getElementById('svBody').innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="${shortMD(mon)} 那週練到的部位（正面與背面）">
-                ${bodyFigure(V.frontX, BODY_FRONT, absLines, week, muscleMax)}
-                ${bodyFigure(V.backX, BODY_BACK, spine, week, muscleMax)}
+                ${bodyFigure(V.frontX, BODY_FRONT, week, muscleMax)}
+                ${bodyFigure(V.backX, BODY_BACK, week, muscleMax)}
                 ${bodyLabels(BODY_FRONT_LABELS, V.frontX, 'L', week)}
                 ${bodyLabels(BODY_BACK_LABELS, V.backX, 'R', week)}
                 <text class="bh" x="${V.frontX}" y="${V.h - 4}">正面</text>
