@@ -5,7 +5,7 @@ const SHEET_NAME = "能量日誌";
 
 // F4：後端版本。所有 JSON 回應都帶 version，前端與 curl ?ping=1 可據此確認部署已生效。
 // 每次改後端且需要部署時 +1。
-const BACKEND_VERSION = 6;   // 5：W1 週記；6：週記帶每天的分數、活動與單日筆記（寫回「能量日誌」B～D、E～H、J），區間讀取納入只有活動或文字的日子
+const BACKEND_VERSION = 7;   // 5：W1 週記；6：週記帶每天的分數、活動與單日筆記（寫回「能量日誌」B～D、E～H、J），區間讀取納入只有活動或文字的日子；7：S1 重訓（讀上次紀錄、寫入「重訓」工作表）
 
 // F0：跳過標記欄位（K 欄）。一列資料共 11 欄：A 日期 … J 反思，K 跳過
 const COL_SKIP = 11;
@@ -256,6 +256,192 @@ function countWeekActivities(weekDates) {
   return counts;
 }
 
+// ===== S1：重訓 =====
+// 獨立工作表「重訓」，一列一段（同一動作、同重量同次數的連續組）。
+// 寫入以「日期＋場次＋動作」為單位覆蓋：重送同一個動作會取代它，不同動作則加在後面，
+// 所以同一天分兩次送出不會互相蓋掉，重試也不會重複。
+const STRENGTH_SHEET_NAME = "重訓";
+const STRENGTH_HEADERS = [
+  "日期", "場次", "動作順序", "段序", "動作 ID", "動作名稱", "重量", "重量寫法",
+  "次數", "組數", "RPE", "備註", "原文", "來源", "更新時間"
+];
+const STRENGTH_WIDTH = STRENGTH_HEADERS.length;   // 15 欄：A～O
+const STRENGTH_SESSIONS = ["教練課", "自主"];
+const STRENGTH_LOAD_LABELS = ["kg", "每手kg", "lb", "空槓+kg", "輔助kg", "自體重", "彈力帶"];
+const STRENGTH_MAX_SEGMENTS = 200;
+const STRENGTH_NAME_MAX = 60;
+const STRENGTH_NOTE_MAX = 300;
+const COL_STRENGTH_DAY = 7;   // 「能量日誌」G 欄（重訓）
+
+// 取得（必要時建立）重訓工作表與標題列。A1 為空才寫標題，不覆蓋既有內容。
+function getStrengthSheet() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sheet = ss.getSheetByName(STRENGTH_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(STRENGTH_SHEET_NAME);
+    Logger.log("S1：已建立工作表「" + STRENGTH_SHEET_NAME + "」");
+  }
+  const a1 = sheet.getRange(1, 1).getValue();
+  if (a1 === "" || a1 === null) {
+    sheet.getRange(1, 1, 1, STRENGTH_WIDTH).setValues([STRENGTH_HEADERS]);
+    sheet.setFrozenRows(1);
+    Logger.log("S1：已寫入標題列");
+  }
+  return sheet;
+}
+
+// 動作的鍵：有 ID 用 ID，「其他」用名稱
+function strengthKey(id, name) {
+  return id ? String(id) : "name:" + String(name);
+}
+
+// 讀出所有重訓列：[{ row, date, session, key, values }]
+function readStrengthRows(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 1, lastRow - 1, STRENGTH_WIDTH).getValues();
+  const out = [];
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    if (!(r[0] instanceof Date) || !r[5]) continue;
+    out.push({ row: i + 2, date: fmtTaipei(r[0]), session: String(r[1] || ""), key: strengthKey(r[4], r[5]), values: r });
+  }
+  return out;
+}
+
+function strengthSegment(r) {
+  const num = v => (typeof v === "number" ? v : null);
+  return {
+    order: num(r[2]), seq: num(r[3]),
+    id: r[4] ? String(r[4]) : "", name: String(r[5] || ""),
+    weight: num(r[6]), load: String(r[7] || ""),
+    reps: num(r[8]), sets: num(r[9]), rpe: num(r[10]),
+    note: r[11] ? String(r[11]) : ""
+  };
+}
+
+// GET ?strengthLast=1
+// 每個動作最近一次的所有段：{ last: { 鍵: { date, session, segments: [...] } } }
+// 同一天兩個場次都做過同一個動作時，取工作表裡排在後面的那一場。
+function doGetStrengthLast() {
+  const rows = readStrengthRows(getStrengthSheet());
+  const latest = {};   // key → { date, session }
+  rows.forEach(x => {
+    const cur = latest[x.key];
+    if (!cur || x.date >= cur.date) latest[x.key] = { date: x.date, session: x.session };
+  });
+  const last = {};
+  rows.forEach(x => {
+    const pick = latest[x.key];
+    if (x.date !== pick.date || x.session !== pick.session) return;
+    if (!last[x.key]) last[x.key] = { date: pick.date, session: pick.session, segments: [] };
+    last[x.key].segments.push(strengthSegment(x.values));
+  });
+  Object.keys(last).forEach(k => {
+    last[k].segments.sort((a, b) => (a.order - b.order) || (a.seq - b.seq));
+  });
+  return jsonOut({ success: true, count: Object.keys(last).length, last: last });
+}
+
+// POST { type: "strength", date, session, segments: [{ id, name, load, weight, reps, sets, rpe, note }] }
+// segments 依動作分組、依送出順序排；同一動作的段要連在一起。數字欄都可為 null（C4：只有動作名必填）。
+// 先驗證全部，有一筆不合就整包拒絕，什麼都不寫。
+function doPostStrength(data) {
+  const d = parseTaipeiDate(data.date);
+  if (!d) return jsonOut({ success: false, error: "date 必須是 YYYY-MM-DD" });
+  const dateStr = fmtTaipei(d);
+  if (STRENGTH_SESSIONS.indexOf(data.session) < 0) {
+    return jsonOut({ success: false, error: "session 必須是「" + STRENGTH_SESSIONS.join("」或「") + "」" });
+  }
+  const segs = Array.isArray(data.segments) ? data.segments : [];
+  if (!segs.length) return jsonOut({ success: false, error: "沒有任何一組" });
+  if (segs.length > STRENGTH_MAX_SEGMENTS) return jsonOut({ success: false, error: "一次最多 " + STRENGTH_MAX_SEGMENTS + " 段" });
+
+  const numOrBlank = v => (typeof v === "number" && isFinite(v) && v >= 0 ? v : "");
+  const clean = [];
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i] || {};
+    const name = typeof s.name === "string" ? s.name.trim().slice(0, STRENGTH_NAME_MAX) : "";
+    if (!name) return jsonOut({ success: false, error: "第 " + (i + 1) + " 段沒有動作名稱" });
+    if (STRENGTH_LOAD_LABELS.indexOf(s.load) < 0) return jsonOut({ success: false, error: "第 " + (i + 1) + " 段的重量寫法不認得：" + s.load });
+    const id = typeof s.id === "string" ? s.id.trim().slice(0, 60) : "";
+    clean.push({
+      key: strengthKey(id, name), id: id, name: name, load: s.load,
+      weight: numOrBlank(s.weight), reps: numOrBlank(s.reps), sets: numOrBlank(s.sets),
+      rpe: (typeof s.rpe === "number" && s.rpe >= 1 && s.rpe <= 10) ? s.rpe : "",
+      note: typeof s.note === "string" ? s.note.slice(0, STRENGTH_NOTE_MAX) : ""
+    });
+  }
+  const keys = [];
+  clean.forEach(c => { if (keys.indexOf(c.key) < 0) keys.push(c.key); });
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getStrengthSheet();
+    const existing = readStrengthRows(sheet).filter(x => x.date === dateStr && x.session === data.session);
+    // 被取代的動作沿用原本的順序；新動作排在這一場最後
+    const orderOf = {};
+    let maxOrder = 0;
+    existing.forEach(x => {
+      const o = typeof x.values[2] === "number" ? x.values[2] : 0;
+      if (o > maxOrder) maxOrder = o;
+      if (keys.indexOf(x.key) >= 0 && orderOf[x.key] === undefined) orderOf[x.key] = o;
+    });
+    keys.forEach(k => { if (orderOf[k] === undefined) orderOf[k] = ++maxOrder; });
+
+    // 刪掉被取代的列（由下往上刪，列號才不會跑掉）
+    const toDelete = existing.filter(x => keys.indexOf(x.key) >= 0).map(x => x.row).sort((a, b) => b - a);
+    toDelete.forEach(r => sheet.deleteRow(r));
+
+    const now = new Date();
+    const seqOf = {};
+    const out = clean.map(c => {
+      seqOf[c.key] = (seqOf[c.key] || 0) + 1;
+      return [d, data.session, orderOf[c.key], seqOf[c.key], c.id, c.name, c.weight, c.load,
+              c.reps, c.sets, c.rpe, c.note, "", "手填", now];
+    });
+    const start = Math.max(sheet.getLastRow(), 1) + 1;
+    sheet.getRange(start, 1, out.length, STRENGTH_WIDTH).setValues(out);
+    sheet.getRange(start, 1, out.length, 1).setNumberFormat("yyyy-mm-dd");
+    sheet.getRange(start, 15, out.length, 1).setNumberFormat("yyyy-mm-dd hh:mm");
+
+    const dayMarked = markStrengthDay(dateStr);
+    Logger.log("S1：" + dateStr + " " + data.session + " 寫入 " + keys.length + " 個動作、" + out.length + " 段；取代 " + toDelete.length + " 列");
+    return jsonOut({
+      success: true,
+      message: "✓ 已存好",
+      date: dateStr,
+      session: data.session,
+      exercises: keys.length,
+      segments: out.length,
+      replaced: toDelete.length,
+      dayMarked: dayMarked
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 把「能量日誌」那一天的 G 欄（重訓）設為 TRUE。該日期沒有列時新增一列（其他活動 FALSE、其他欄空白）。
+function markStrengthDay(dateStr) {
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const dates = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < dates.length; i++) {
+      if (dates[i][0] instanceof Date && fmtTaipei(dates[i][0]) === dateStr) {
+        sheet.getRange(i + 2, COL_STRENGTH_DAY).setValue(true);
+        return true;
+      }
+    }
+  }
+  sheet.getRange(lastRow + 1, 1, 1, ROW_WIDTH).setValues([[
+    new Date(dateStr + "T00:00:00+08:00"), "", "", "", false, false, true, false, "", "", false
+  ]]);
+  return true;
+}
+
 // 處理 CORS preflight 請求（OPTIONS）
 function doOptions(e) {
   return ContentService.createTextOutput('')
@@ -340,6 +526,11 @@ function doGet(e) {
     }
     if (e.parameter.weeksFrom && e.parameter.weeksTo) {
       return doGetWeeks(String(e.parameter.weeksFrom), String(e.parameter.weeksTo));
+    }
+
+    // S1：重訓的上次紀錄
+    if (e.parameter.strengthLast) {
+      return doGetStrengthLast();
     }
 
     // F1：有 from 與 to 走區間讀取；否則沿用單日邏輯
@@ -444,6 +635,10 @@ function doPost(e) {
     // W1：週記走自己的工作表；沒有 type 的一律當日誌（舊前端不受影響）
     if (data.type === "week") {
       return doPostWeek(data);
+    }
+    // S1：重訓走「重訓」工作表
+    if (data.type === "strength") {
+      return doPostStrength(data);
     }
 
     // F0：跳過模式。分數三欄寫成空白（不是 0），活動與文字照送來的值寫入
@@ -578,6 +773,11 @@ function testReadWeekly() {
   const from = fmtTaipei(new Date(monday.getTime() - 7 * 7 * 86400000));
   Logger.log("本週 " + thisWeek + ": " + doGet({ parameter: { week: thisWeek } }).getContent());
   Logger.log("8 週 " + from + "～" + thisWeek + ": " + doGet({ parameter: { weeksFrom: from, weeksTo: thisWeek } }).getContent().slice(0, 600));
+}
+
+// S1：只讀測試（不寫入）。列出每個動作的上次紀錄
+function testReadStrengthLast() {
+  Logger.log(doGet({ parameter: { strengthLast: "1" } }).getContent().slice(0, 1500));
 }
 
 function testReadToday() {

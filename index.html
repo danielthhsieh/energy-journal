@@ -775,6 +775,134 @@
                 opacity: 1;
             }
         }
+
+        /* S1：重訓。組間單手操作：按鈕至少 48px、輸入字級 16px 以上（避免 iOS 放大） */
+        .s-date {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font: inherit;
+            font-size: 16px;
+            padding: 4px 10px;
+            color-scheme: dark;
+        }
+        .s-last {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.7;
+            margin: -10px 0 18px;
+        }
+        .s-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+        .s-steppers.single { grid-template-columns: 1fr; }
+        .s-stepper { min-width: 0; }   /* 讓 grid 欄可以縮到比 input 預設寬度窄 */
+        .s-step-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-align: center; }
+        .s-step-row {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .s-step-row button {
+            width: 44px;
+            flex: none;
+            min-height: 54px;
+            background: rgba(255,255,255,0.04);
+            border: none;
+            color: var(--accent);
+            font-size: 24px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .s-step-row button:active { background: rgba(240,168,104,0.2); }
+        .s-step-row input {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 22px;
+            font-weight: 600;
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
+            outline: none;
+        }
+        .s-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 6px; }
+        .s-step-row.small button { min-height: 44px; font-size: 20px; }
+        .s-step-row.small input { font-size: 18px; }
+        .s-rpe-select { width: 100%; max-width: none; height: 46px; border-radius: 14px; font-size: 16px; }   /* 蓋過 .mx-select 的 72px 上限 */
+        .s-sets { margin-top: 16px; }
+        /* 已記的組：與上方兩欄對齊的表格，每格可直接改 */
+        .s-set, .s-set-head {
+            display: grid;
+            grid-template-columns: 52px 1fr 1fr 40px;
+            gap: 8px;
+            align-items: center;
+        }
+        .s-set.bw, .s-set-head.bw { grid-template-columns: 52px 1fr 40px; }
+        .s-set-head { font-size: 12px; color: var(--text-muted); text-align: center; padding-bottom: 6px; }
+        .s-set { padding: 6px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+        .s-set .n { color: var(--text-muted); font-size: 12px; line-height: 1.3; }
+        .s-set .n small { display: block; font-size: 11px; }
+        .s-cell {
+            width: 100%;
+            min-width: 0;
+            height: 42px;
+            text-align: center;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 17px;
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
+            outline: none;
+        }
+        .s-cell:focus { border-color: var(--accent); background: rgba(255,255,255,0.08); }
+        .s-set button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            min-width: 44px;
+            min-height: 40px;
+            cursor: pointer;
+        }
+        .s-note { margin-top: 12px; }
+        .s-select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            font-size: 16px;
+            font-family: inherit;
+        }
+        .s-select option, .s-select optgroup { color: #222; }
+        .s-custom { display: grid; gap: 10px; margin-top: 12px; }
+        .s-custom[hidden] { display: none; }
+        .s-custom .week-secondary { margin-top: 0; }
+        .s-row {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            border-top: 1px solid var(--border);
+            padding: 10px 2px;
+            color: var(--text);
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .s-row:first-child { border-top: none; }
+        #sSubmitBtn[hidden], #panelStrength .week-note[hidden] { display: none; }
+        .s-row .nm { font-size: 15px; }
+        .s-row .sm { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.6; }
+        .s-row.cur .nm { color: #f0b888; }
     </style>
 </head>
 <body>
@@ -1014,6 +1142,40 @@
         <!-- 趨勢線畫不出來時的留白：只說這裡是什麼，不說缺了什麼 -->
         <div class="card review-empty" id="reviewEmpty" hidden>這裡會放最近八週的趨勢</div>
       </div>
+      <!-- 分頁四：重訓（S1）。組間點選，打開動作時已帶入上次的重量與次數 -->
+      <div class="panel" id="panelStrength" hidden>
+        <div class="header">
+            <h1>重訓</h1>
+            <p><input type="date" class="s-date" id="sDate" onchange="setStrengthDate(this.value)" aria-label="訓練日期"></p>
+            <div class="week-chips" id="sSessionChips"></div>
+            <div class="load-indicator done" id="sLoadIndicator"></div>
+        </div>
+
+        <div class="error" id="sErrorMsg"></div>
+
+        <div class="card" id="sCurrent" hidden></div>
+
+        <div class="card">
+            <div class="card-title" id="sPickerTitle">選一個動作</div>
+            <select class="s-select" id="sPicker" onchange="pickExercise(this.value)" aria-label="選動作"></select>
+            <div class="s-custom" id="sCustom" hidden>
+                <input class="text-input" id="sCustomName" maxlength="60" placeholder="動作名稱">
+                <select class="s-select" id="sCustomLoad" aria-label="重量寫法"></select>
+                <div class="week-secondary">
+                    <button type="button" onclick="cancelCustom()">取消</button>
+                    <button type="button" onclick="addCustom()">開始這個動作</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="sSessionCard" hidden>
+            <div class="card-title">這次</div>
+            <div id="sSessionList"></div>
+        </div>
+
+        <button class="submit-btn" id="sSubmitBtn" onclick="submitStrength()" disabled>結束，送出</button>
+        <div class="week-note">每一組都先存在這台手機，網路斷了也不會不見</div>
+      </div>
     </div>
 
     <!-- 底部選單列：跟著內容排在最下方 -->
@@ -1034,6 +1196,10 @@
             <button class="tab-btn" id="tabReview" onclick="showTab('review')" aria-pressed="false">
                 <svg viewBox="0 0 24 24"><path d="M4 18L9.5 11l4 4L20 7"/><circle cx="20" cy="7" r="1.4"/><circle cx="4" cy="18" r="1.4"/></svg>
                 <span>回顧</span>
+            </button>
+            <button class="tab-btn" id="tabStrength" onclick="showTab('strength')" aria-pressed="false">
+                <svg viewBox="0 0 24 24"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg>
+                <span>重訓</span>
             </button>
         </div>
     </nav>
@@ -1068,7 +1234,7 @@
             loadFailed: false    // F4：該日期載入失敗時封鎖送出，避免用預設值覆蓋既有資料
         };
         // F4
-        const EXPECTED_BACKEND_VERSION = 6;   // W1：週記帶每天的分數、活動與筆記
+        const EXPECTED_BACKEND_VERSION = 7;   // S1：重訓（上次紀錄、寫入「重訓」工作表）
         const POST_TIMEOUT_MS = 20000;
         const BACKFILL_DAYS = 7;   // F2：今天與往前 6 天
 
@@ -1081,6 +1247,7 @@
             loadRecord(state.date); // 預填充功能
             loadWeeklyReview(); // F1：與預填充並行，互不等待
             setupWeek();        // W1：週記為預設分頁
+            setupStrength();    // S1：有未送出的訓練時直接打開重訓分頁
         }
         function isToday() { return state.date === getTaiwanDate(); }
 
@@ -1361,7 +1528,7 @@
         }
 
         // ===== 分頁切換 =====
-        const TABS = { week: ['panelWeek', 'tabWeek'], journal: ['panelJournal', 'tabJournal'], backfill: ['panelBackfill', 'tabBackfill'], review: ['panelReview', 'tabReview'] };
+        const TABS = { week: ['panelWeek', 'tabWeek'], journal: ['panelJournal', 'tabJournal'], backfill: ['panelBackfill', 'tabBackfill'], review: ['panelReview', 'tabReview'], strength: ['panelStrength', 'tabStrength'] };
         function showTab(name) {
             Object.entries(TABS).forEach(([key, [panelId, tabId]]) => {
                 const on = key === name;
@@ -1372,6 +1539,7 @@
             window.scrollTo(0, 0);
             if (name === 'backfill') renderBackfillList();
             if (name === 'review') renderWeeklyReview();   // 顯示時才量得到寬度，此時才畫
+            if (name === 'strength') onStrengthShown();   // S1
         }
 
         // ===== F1：週回顧（W1 起：8 週、合併週記分數） =====
@@ -2156,6 +2324,532 @@
             document.getElementById('submitBtn').textContent = today ? '完成今晚的紀錄 ✨' : '完成這天的紀錄 ✨';
             document.getElementById('skipBtn').disabled = locked;
             document.getElementById('skipBtn').textContent = today ? '今天不記分數，只留個記號' : '這天不記分數，只留個記號';
+        }
+
+        // ===== S1：重訓 =====
+        // 動作庫：先收教練課出現過的動作，加上幾個常見動作；器材照片建檔後再增修。ID 與「重訓」工作表 E 欄一致。
+        const STRENGTH_GROUPS = ['下肢', '上肢推', '上肢拉', '肩胛與肩袖', '核心'];
+        const EXERCISES = [
+            { id: 'db-thruster', name: '深蹲火箭推', group: '下肢', load: 'kg' },
+            { id: 'goblet-squat', name: '高腳杯深蹲', group: '下肢', load: 'kg' },
+            { id: 'db-stepup', name: '登階', group: '下肢', load: 'kg' },
+            { id: 'stepup-press', name: '登階火箭推', group: '下肢', load: 'kg' },
+            { id: 'smith-split-squat-stepup', name: 'Smith 分腿蹲＋登階', group: '下肢', load: 'smith' },
+            { id: 'walking-lunge', name: '行走弓箭步（前／後）', group: '下肢', load: 'kg' },
+            { id: 'leg-press', name: '腿推機', group: '下肢', load: 'kg', step: 5 },
+            { id: 'stiff-leg-deadlift', name: '直膝硬舉', group: '下肢', load: 'kg' },
+            { id: 'db-rdl', name: '啞鈴羅馬尼亞硬舉', group: '下肢', load: 'perHandKg' },
+            { id: 'db-sl-rdl-hip-ir', name: '單腳 RDL＋骨盆內旋', group: '下肢', load: 'kg' },
+            { id: 'smith-sl-deadlift-hip-ir', name: 'Smith 單腳硬舉＋骨盆內旋', group: '下肢', load: 'smith' },
+            { id: 'sl-glute-bridge-bench', name: '單腳臀橋（板凳）', group: '下肢', load: 'bodyweight' },
+            { id: 'db-floor-press', name: '地板啞鈴臥推', group: '上肢推', load: 'perHandKg' },
+            { id: 'db-bench-press', name: '啞鈴臥推', group: '上肢推', load: 'perHandKg' },
+            { id: 'smith-shoulder-press', name: 'Smith 肩推', group: '上肢推', load: 'smith' },
+            { id: 'db-shoulder-press', name: '啞鈴肩推', group: '上肢推', load: 'perHandKg' },
+            { id: 'cable-fly', name: 'Cable 夾胸', group: '上肢推', load: 'stack' },
+            { id: 'assisted-dip', name: '輔助雙槓撐體', group: '上肢推', load: 'assist' },
+            { id: 'kneeling-pushup', name: '跪姿伏地挺身', group: '上肢推', load: 'bodyweight' },
+            { id: 'kneeling-pushup-incline', name: '跪姿伏地挺身（墊高）', group: '上肢推', load: 'bodyweight' },
+            { id: 'pushup-shoulder-tap', name: '伏地挺身碰肩', group: '上肢推', load: 'bodyweight' },
+            { id: 'trx-row', name: 'TRX 反向划船', group: '上肢拉', load: 'bodyweight' },
+            { id: 'band-pullup', name: '彈力帶輔助引體向上', group: '上肢拉', load: 'band' },
+            { id: 'lat-pulldown', name: '滑輪下拉', group: '上肢拉', load: 'stack' },
+            { id: 'seated-cable-row', name: '坐姿划船（Cable）', group: '上肢拉', load: 'stack' },
+            { id: 'db-row', name: '單手啞鈴划船', group: '上肢拉', load: 'kg' },
+            { id: 'scap-y-raise', name: '肩胛 Y 字上舉', group: '肩胛與肩袖', load: 'bodyweight' },
+            { id: 'serratus-l-raise', name: '前鋸肌 L 字上舉', group: '肩胛與肩袖', load: 'lb' },
+            { id: 'cuban-rotation', name: '招財貓', group: '肩胛與肩袖', load: 'lb' },
+            { id: 'cable-shoulder-abduction', name: 'Cable 肩外展', group: '肩胛與肩袖', load: 'stack' },
+            { id: 'cable-shoulder-ir', name: 'Cable 肩內旋', group: '肩胛與肩袖', load: 'stack' },
+            { id: 'trx-crunch', name: 'TRX 捲腹', group: '核心', load: 'bodyweight' },
+            { id: 'captains-chair-crunch', name: '單槓肘撐捲腹', group: '核心', load: 'bodyweight' },
+            { id: 'plank-rotation', name: '棒式側轉', group: '核心', load: 'bodyweight' },
+            { id: 'bear-crawl', name: '熊爬（前進／後退）', group: '核心', load: 'bodyweight' },
+            { id: 'ab-crunch-machine', name: '捲腹機', group: '核心', load: 'stack', step: 2 }
+        ];
+        // 重量寫法：label 是寫進工作表 H 欄的字；weighted=false 的不顯示重量輸入
+        const LOAD_TYPES = {
+            kg:         { label: 'kg', weighted: true, step: 1, input: '重量（kg）' },
+            perHandKg:  { label: '每手kg', weighted: true, step: 1, input: '每手（kg）' },
+            lb:         { label: 'lb', weighted: true, step: 5, input: '重量（磅）' },
+            smith:      { label: '空槓+kg', weighted: true, step: 1.25, input: '空槓之外加（kg）' },
+            stack:      { label: 'kg', weighted: true, step: 1, input: '配重（kg）' },
+            assist:     { label: '輔助kg', weighted: true, step: 1, input: '輔助（kg，越小越重）' },
+            bodyweight: { label: '自體重', weighted: false },
+            band:       { label: '彈力帶', weighted: false }
+        };
+        const LOAD_FROM_LABEL = { 'kg': 'kg', '每手kg': 'perHandKg', 'lb': 'lb', '空槓+kg': 'smith', '輔助kg': 'assist', '自體重': 'bodyweight', '彈力帶': 'band' };
+        const CUSTOM_LOADS = [['kg', '一般重量（kg）'], ['perHandKg', '啞鈴每手（kg）'], ['lb', '磅'], ['smith', 'Smith 空槓＋加重'], ['assist', '輔助機台（越小越重）'], ['bodyweight', '自體重'], ['band', '彈力帶']];
+        const STRENGTH_SESSIONS = ['自主', '教練課'];
+        const STRENGTH_DRAFT_KEY = 'ej-strength-draft';
+        const STRENGTH_LAST_KEY = 'ej-strength-last';
+        const STRENGTH_RECENT_DAYS = 28;   // 選單最上方「最近做過」的範圍
+        const STRENGTH_MIN_VERSION = 7;
+
+        const sState = {
+            date: null,
+            session: '自主',
+            exercises: [],      // [{ key, id, name, load, step, note, sets: [{ w, r, rpe }] }]
+            cur: -1,            // 正在記的動作（exercises 的索引）
+            input: { w: null, r: null, rpe: null, n: 1 },   // n：按一次要記幾組
+            last: {},           // 鍵 → { date, session, segments }，來自後端或這台手機的快取
+            lastState: 'idle',  // idle｜loading｜ok｜failed｜old
+            lastFromCache: false,
+            submitting: false
+        };
+
+        const exKey = (id, name) => id ? id : 'name:' + name;
+        const fmtNum = v => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : '');
+        function catalogDef(key) {
+            const ex = EXERCISES.find(e => e.id === key);
+            return ex ? { key: ex.id, id: ex.id, name: ex.name, load: ex.load, step: ex.step || LOAD_TYPES[ex.load].step } : null;
+        }
+        // 最近一次紀錄裡的「其他」動作，從工作表的寫法推回定義
+        function customDefFromLast(key) {
+            const rec = sState.last[key];
+            if (!rec || !rec.segments.length) return null;
+            const load = LOAD_FROM_LABEL[rec.segments[0].load] || 'kg';
+            return { key, id: '', name: rec.segments[0].name, load, step: LOAD_TYPES[load].step || 1 };
+        }
+        function defOf(key) { return catalogDef(key) || customDefFromLast(key); }
+
+        function fmtLoad(load, w) {
+            const t = LOAD_TYPES[load] || LOAD_TYPES.kg;
+            if (!t.weighted) return t.label;
+            if (typeof w !== 'number') return '';
+            switch (load) {
+                case 'smith': return w ? `空槓 +${fmtNum(w)}kg` : '空槓';
+                case 'assist': return `輔助 ${fmtNum(w)}kg`;
+                case 'perHandKg': return `每手 ${fmtNum(w)}kg`;
+                case 'lb': return `${fmtNum(w)} 磅`;
+                default: return `${fmtNum(w)}kg`;
+            }
+        }
+        function fmtSet(load, w, r, sets) {
+            const parts = [];
+            const l = fmtLoad(load, w);
+            if (l && !(load === 'bodyweight' && (typeof r === 'number' || sets))) parts.push(l);
+            let rs = typeof r === 'number' ? `${fmtNum(r)} 下` : '';
+            if (sets) rs += (rs ? ' × ' : '') + `${sets} 組`;
+            if (rs) parts.push(rs);
+            return parts.join(' · ') || '（沒有數字）';
+        }
+        function fmtSegment(seg) { return fmtSet(LOAD_FROM_LABEL[seg.load] || 'kg', seg.weight, seg.reps, seg.sets); }
+        function fmtLast(rec) {
+            return `上次 ${shortMD(rec.date)} ${escapeHtml(rec.session)}｜${rec.segments.map(seg => escapeHtml(fmtSegment(seg))).join('、')}`;
+        }
+
+        // 連續相同的組合併成段：5×10、5×10、5×8 → 5kg · 10 下 × 2 組、5kg · 8 下 × 1 組
+        function compressSets(sets) {
+            const out = [];
+            sets.forEach(x => {
+                const prev = out[out.length - 1];
+                if (prev && prev.w === x.w && prev.r === x.r && prev.rpe === x.rpe) prev.sets++;
+                else out.push({ w: x.w, r: x.r, rpe: x.rpe, sets: 1 });
+            });
+            return out;
+        }
+
+        // ----- 草稿與快取（localStorage）-----
+        function saveStrengthDraft() {
+            try {
+                localStorage.setItem(STRENGTH_DRAFT_KEY, JSON.stringify({
+                    savedAt: Date.now(), date: sState.date, session: sState.session, exercises: sState.exercises, cur: sState.cur
+                }));
+            } catch (e) { /* 私密瀏覽等情況存不進去就算了 */ }
+        }
+        function readStrengthDraft() {
+            try { return JSON.parse(localStorage.getItem(STRENGTH_DRAFT_KEY) || 'null'); } catch (e) { return null; }
+        }
+        function clearStrengthDraft() {
+            try { localStorage.removeItem(STRENGTH_DRAFT_KEY); } catch (e) { /* 略過 */ }
+        }
+        function saveLastCache() {
+            try { localStorage.setItem(STRENGTH_LAST_KEY, JSON.stringify({ savedAt: Date.now(), last: sState.last })); } catch (e) { /* 略過 */ }
+        }
+        function hasLoggedSets() { return sState.exercises.some(e => e.sets.length); }
+
+        function setupStrength() {
+            sState.date = getTaiwanDate();
+            try {
+                const cache = JSON.parse(localStorage.getItem(STRENGTH_LAST_KEY) || 'null');
+                if (cache && cache.last) { sState.last = cache.last; sState.lastFromCache = true; }
+            } catch (e) { /* 略過 */ }
+            const d = readStrengthDraft();
+            if (d && Array.isArray(d.exercises) && d.exercises.some(e => e.sets && e.sets.length)) {
+                sState.date = d.date || sState.date;
+                sState.session = STRENGTH_SESSIONS.includes(d.session) ? d.session : '自主';
+                sState.exercises = d.exercises.filter(e => e.sets && e.sets.length);
+                sState.cur = sState.exercises.length ? Math.min(Math.max(d.cur, 0), sState.exercises.length - 1) : -1;
+                if (sState.cur >= 0) prefillInput(sState.exercises[sState.cur]);
+                showTab('strength');   // 有沒送出的訓練：直接回到那個畫面
+            }
+            renderStrength();
+        }
+
+        function onStrengthShown() {
+            if (sState.lastState === 'idle') loadStrengthLast();
+            renderStrength();
+        }
+
+        async function loadStrengthLast() {
+            sState.lastState = 'loading';
+            renderStrengthIndicator();
+            try {
+                const res = await fetch(`${SCRIPT_URL}?strengthLast=1`).then(r => r.json());
+                if (!res.success) throw new Error(res.error || '後端回傳失敗');
+                if (typeof res.version !== 'number' || res.version < STRENGTH_MIN_VERSION || !res.last) {
+                    sState.lastState = 'old';
+                } else {
+                    sState.last = res.last;
+                    sState.lastFromCache = false;
+                    sState.lastState = 'ok';
+                    saveLastCache();
+                }
+            } catch (err) {
+                console.error('上次紀錄讀取失敗:', err);
+                sState.lastState = 'failed';
+            }
+            // 剛打開、還沒記任何一組的動作，用新讀到的上次紀錄重新帶入
+            const ex = sState.exercises[sState.cur];
+            if (ex && !ex.sets.length) prefillInput(ex);
+            renderStrength();
+        }
+
+        function renderStrengthIndicator() {
+            const ind = document.getElementById('sLoadIndicator');
+            ind.classList.remove('failed');
+            ind.classList.add('done');
+            const cached = Object.keys(sState.last).length > 0;
+            switch (sState.lastState) {
+                case 'loading':
+                    ind.classList.remove('done');
+                    ind.textContent = '📂 讀取上次紀錄⋯';
+                    break;
+                case 'ok':
+                    ind.textContent = '';
+                    break;
+                case 'old':
+                    ind.classList.add('failed');
+                    ind.textContent = '後端還沒更新到第 7 版，讀不到上次紀錄，也還不能送出';
+                    break;
+                case 'failed':
+                    ind.classList.add('failed');
+                    ind.innerHTML = (cached ? '連不上，上次紀錄用這台手機存的' : '讀不到上次紀錄')
+                        + ' · <span class="retry" onclick="loadStrengthLast()">重試</span>';
+                    break;
+                default:
+                    ind.textContent = '';
+            }
+        }
+
+        // ----- 畫面 -----
+        function renderStrength() {
+            document.getElementById('sDate').value = sState.date;
+            document.getElementById('sDate').max = getTaiwanDate();
+            document.getElementById('sSessionChips').innerHTML = STRENGTH_SESSIONS.map(x =>
+                `<button class="week-chip${x === sState.session ? ' selected' : ''}" onclick="setSession('${x}')" aria-pressed="${x === sState.session}">${x}</button>`).join('');
+            renderStrengthIndicator();
+            renderCurrentExercise();
+            renderPicker();
+            renderSessionList();
+            const btn = document.getElementById('sSubmitBtn');
+            btn.hidden = !hasLoggedSets();
+            btn.nextElementSibling.hidden = !hasLoggedSets();
+            btn.disabled = !hasLoggedSets() || sState.submitting || sState.lastState === 'old';
+            if (!sState.submitting) btn.textContent = '結束，送出';
+        }
+
+        function renderCurrentExercise() {
+            const el = document.getElementById('sCurrent');
+            const ex = sState.exercises[sState.cur];
+            if (!ex) { el.hidden = true; el.innerHTML = ''; return; }
+            el.hidden = false;
+            const t = LOAD_TYPES[ex.load] || LOAD_TYPES.kg;
+            const rec = sState.last[ex.key];
+            const lastLine = rec && rec.segments.length ? fmtLast(rec) : '第一次記這個動作';
+            const stepper = (field, label, value) => `
+                <div class="s-stepper">
+                    <div class="s-step-label">${label}</div>
+                    <div class="s-step-row">
+                        <button type="button" onclick="stepInput('${field}', -1)" aria-label="${label}減少">−</button>
+                        <input type="number" inputmode="decimal" step="any" min="0" value="${fmtNum(value)}" id="sIn_${field}"
+                            onchange="setInput('${field}', this.value)" aria-label="${label}">
+                        <button type="button" onclick="stepInput('${field}', 1)" aria-label="${label}增加">＋</button>
+                    </div>
+                </div>`;
+            const rpeOpts = `<option value="">—</option>` + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+                .map(n => `<option value="${n}"${sState.input.rpe === n ? ' selected' : ''}>${n}</option>`).join('');
+            const n = sState.input.n || 1;
+            // 已記的組：每一列的重量與次數都能直接改，做完好幾組再一次補也可以
+            const cols = t.weighted ? '' : ' bw';
+            const cell = (i, field, v, label) => `<input class="s-cell" type="number" inputmode="decimal" step="any" min="0"
+                value="${fmtNum(v)}" oninput="setSetField(${i}, '${field}', this.value)" aria-label="第 ${i + 1} 組${label}">`;
+            const sets = ex.sets.length ? `
+                <div class="s-set-head${cols}"><span></span>${t.weighted ? `<span>${t.input.replace(/（.*/, '')}</span>` : ''}<span>次數</span><span></span></div>
+                ${ex.sets.map((x, i) => `
+                <div class="s-set${cols}">
+                    <span class="n">第 ${i + 1} 組${x.rpe ? `<small>RPE ${fmtNum(x.rpe)}</small>` : ''}</span>
+                    ${t.weighted ? cell(i, 'w', x.w, '重量') : ''}
+                    ${cell(i, 'r', x.r, '次數')}
+                    <button type="button" onclick="deleteSet(${i})" aria-label="刪掉第 ${i + 1} 組">×</button>
+                </div>`).join('')}` : '';
+            el.innerHTML = `
+                <div class="card-title">${escapeHtml(ex.name)}</div>
+                <div class="s-last">${lastLine}</div>
+                <div class="s-steppers${t.weighted ? '' : ' single'}">
+                    ${t.weighted ? stepper('w', t.input, sState.input.w) : ''}
+                    ${stepper('r', '次數', sState.input.r)}
+                </div>
+                <div class="s-opts">
+                    <div class="s-stepper">
+                        <div class="s-step-label">一次記幾組</div>
+                        <div class="s-step-row small">
+                            <button type="button" onclick="stepInput('n', -1)" aria-label="組數減少">−</button>
+                            <input type="number" inputmode="numeric" min="1" max="10" value="${n}" id="sIn_n" onchange="setInput('n', this.value)" aria-label="一次記幾組">
+                            <button type="button" onclick="stepInput('n', 1)" aria-label="組數增加">＋</button>
+                        </div>
+                    </div>
+                    <div class="s-stepper">
+                        <div class="s-step-label">RPE（選填）</div>
+                        <select class="mx-select s-rpe-select${sState.input.rpe ? ' on' : ''}" onchange="setInput('rpe', this.value)" aria-label="RPE">${rpeOpts}</select>
+                    </div>
+                </div>
+                <button class="submit-btn" id="sLogBtn" onclick="logSet()">${logLabel(n)}</button>
+                <div class="s-sets">${sets}</div>
+                <input class="text-input s-note" maxlength="300" placeholder="這個動作的備註（選填）" value="${escapeHtml(ex.note || '')}"
+                    oninput="setExNote(this.value)">`;
+        }
+
+        function renderPicker() {
+            const today = dayIndex(getTaiwanDate());
+            const recent = Object.keys(sState.last)
+                .filter(k => today - dayIndex(sState.last[k].date) <= STRENGTH_RECENT_DAYS && defOf(k))
+                .sort((a, b) => (sState.last[a].date < sState.last[b].date ? 1 : -1));
+            const opt = def => `<option value="${escapeHtml(def.key)}">${escapeHtml(def.name)}</option>`;
+            let html = `<option value="">${sState.cur >= 0 ? '換下一個動作⋯' : '選一個動作⋯'}</option>`;
+            if (recent.length) html += `<optgroup label="最近做過">${recent.map(k => opt(defOf(k))).join('')}</optgroup>`;
+            STRENGTH_GROUPS.forEach(g => {
+                html += `<optgroup label="${g}">${EXERCISES.filter(e => e.group === g).map(e => opt(catalogDef(e.id))).join('')}</optgroup>`;
+            });
+            html += `<optgroup label="其他"><option value="__custom">其他（自己寫）</option></optgroup>`;
+            const sel = document.getElementById('sPicker');
+            sel.innerHTML = html;
+            sel.value = '';
+            document.getElementById('sPickerTitle').textContent = sState.cur >= 0 ? '換下一個動作' : '選一個動作';
+            const loadSel = document.getElementById('sCustomLoad');
+            if (!loadSel.options.length) loadSel.innerHTML = CUSTOM_LOADS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+        }
+
+        function renderSessionList() {
+            const done = sState.exercises.map((ex, i) => ({ ex, i })).filter(x => x.ex.sets.length);
+            document.getElementById('sSessionCard').hidden = !done.length;
+            document.getElementById('sSessionList').innerHTML = done.map(({ ex, i }) => `
+                <button class="s-row${i === sState.cur ? ' cur' : ''}" onclick="openExerciseAt(${i})">
+                    <div class="nm">${escapeHtml(ex.name)}</div>
+                    <div class="sm">${compressSets(ex.sets).map(g => escapeHtml(fmtSet(ex.load, g.w, g.r, g.sets))).join('、')}</div>
+                </button>`).join('');
+        }
+
+        // ----- 操作 -----
+        function setSession(x) {
+            if (!STRENGTH_SESSIONS.includes(x)) return;
+            sState.session = x;
+            saveStrengthDraft();
+            renderStrength();
+        }
+        function setStrengthDate(v) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || dayIndex(v) > dayIndex(getTaiwanDate())) {
+                document.getElementById('sDate').value = sState.date;
+                return;
+            }
+            sState.date = v;
+            saveStrengthDraft();
+        }
+
+        // 帶入規則：這次已記過 → 最後一組；否則 → 上次紀錄的最後一段；都沒有 → 空白
+        function prefillInput(ex) {
+            const lastSet = ex.sets[ex.sets.length - 1];
+            if (lastSet) { sState.input = { w: lastSet.w, r: lastSet.r, rpe: null, n: 1 }; return; }
+            const rec = sState.last[ex.key];
+            const seg = rec && rec.segments[rec.segments.length - 1];
+            sState.input = seg ? { w: seg.weight, r: seg.reps, rpe: null, n: 1 } : { w: null, r: null, rpe: null, n: 1 };
+        }
+
+        function openExercise(def) {
+            // 打開了但一組都沒記的動作，換走時就不留在清單裡
+            const keep = sState.exercises.filter(e => e.sets.length || e.key === def.key);
+            sState.exercises = keep;
+            let idx = keep.findIndex(e => e.key === def.key);
+            if (idx < 0) {
+                keep.push({ key: def.key, id: def.id, name: def.name, load: def.load, step: def.step, note: '', sets: [] });
+                idx = keep.length - 1;
+            }
+            sState.cur = idx;
+            prefillInput(keep[idx]);
+            saveStrengthDraft();
+            renderStrength();
+            document.getElementById('sCurrent').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+        function openExerciseAt(i) {
+            const ex = sState.exercises[i];
+            if (ex) openExercise(ex);
+        }
+        function pickExercise(value) {
+            if (!value) return;
+            if (value === '__custom') {
+                document.getElementById('sCustom').hidden = false;
+                document.getElementById('sCustomName').focus();
+                return;
+            }
+            const def = defOf(value);
+            if (def) openExercise(def);
+        }
+        function cancelCustom() {
+            document.getElementById('sCustom').hidden = true;
+            document.getElementById('sPicker').value = '';
+        }
+        function addCustom() {
+            const name = document.getElementById('sCustomName').value.trim();
+            if (!name) { document.getElementById('sCustomName').focus(); return; }
+            const load = document.getElementById('sCustomLoad').value;
+            const known = EXERCISES.find(e => e.name === name);
+            const def = known ? catalogDef(known.id)
+                : { key: exKey('', name), id: '', name, load, step: LOAD_TYPES[load].step || 1 };
+            document.getElementById('sCustomName').value = '';
+            cancelCustom();
+            openExercise(def);
+        }
+
+        const logLabel = n => (n > 1 ? `記 ${n} 組` : '記一組');
+        const STRENGTH_MAX_BATCH = 10;
+        function setInput(field, raw) {
+            if (field === 'rpe') { sState.input.rpe = raw === '' ? null : Number(raw); return; }
+            if (field === 'n') {
+                const v = Math.round(Number(raw));
+                sState.input.n = isFinite(v) ? Math.min(STRENGTH_MAX_BATCH, Math.max(1, v)) : 1;
+                document.getElementById('sIn_n').value = sState.input.n;
+                document.getElementById('sLogBtn').textContent = logLabel(sState.input.n);
+                return;
+            }
+            const v = raw === '' ? null : Number(raw);
+            sState.input[field] = (v === null || (isFinite(v) && v >= 0)) ? v : sState.input[field];
+            document.getElementById('sIn_' + field).value = fmtNum(sState.input[field]);
+        }
+        function stepInput(field, dir) {
+            const ex = sState.exercises[sState.cur];
+            if (!ex) return;
+            if (field === 'n') { setInput('n', (sState.input.n || 1) + dir); return; }
+            const step = field === 'w' ? (ex.step || 1) : 1;
+            const cur = sState.input[field];
+            const next = cur === null ? (dir > 0 ? step : 0) : Math.max(0, Math.round((cur + dir * step) * 100) / 100);
+            sState.input[field] = next;
+            document.getElementById('sIn_' + field).value = fmtNum(next);
+        }
+        function logSet() {
+            const ex = sState.exercises[sState.cur];
+            if (!ex) return;
+            const weighted = (LOAD_TYPES[ex.load] || LOAD_TYPES.kg).weighted;
+            const n = sState.input.n || 1;
+            for (let i = 0; i < n; i++) ex.sets.push({ w: weighted ? sState.input.w : null, r: sState.input.r, rpe: sState.input.rpe });
+            sState.input.rpe = null;   // RPE 每組自己填，不往下帶
+            sState.input.n = 1;        // 組數回到 1，組間連按才不會一次多記好幾組
+            saveStrengthDraft();
+            renderStrength();
+            const btn = document.getElementById('sLogBtn');
+            btn.textContent = n > 1 ? `記下 ${n} 組 ✓` : `記下第 ${ex.sets.length} 組 ✓`;
+            setTimeout(() => { const b = document.getElementById('sLogBtn'); if (b) b.textContent = logLabel(sState.input.n); }, 1200);
+        }
+        // 直接改某一組的重量或次數。不重畫卡片（保留輸入焦點），只更新「這次」的摘要
+        function setSetField(i, field, raw) {
+            const ex = sState.exercises[sState.cur];
+            if (!ex || !ex.sets[i] || (field !== 'w' && field !== 'r')) return;
+            const v = raw === '' ? null : Number(raw);
+            if (v !== null && !(isFinite(v) && v >= 0)) return;
+            ex.sets[i][field] = v;
+            saveStrengthDraft();
+            renderSessionList();
+        }
+        function deleteSet(i) {
+            const ex = sState.exercises[sState.cur];
+            if (!ex || !ex.sets[i]) return;
+            ex.sets.splice(i, 1);
+            saveStrengthDraft();
+            renderStrength();
+        }
+        function setExNote(v) {
+            const ex = sState.exercises[sState.cur];
+            if (!ex) return;
+            ex.note = v.slice(0, 300);
+            saveStrengthDraft();
+        }
+
+        function strengthPayload() {
+            const segments = [];
+            sState.exercises.filter(e => e.sets.length).forEach(ex => {
+                const label = (LOAD_TYPES[ex.load] || LOAD_TYPES.kg).label;
+                compressSets(ex.sets).forEach((g, i) => {
+                    segments.push({ id: ex.id, name: ex.name, load: label, weight: g.w, reps: g.r, sets: g.sets, rpe: g.rpe, note: i === 0 ? (ex.note || '').trim() : '' });
+                });
+            });
+            return { type: 'strength', date: sState.date, session: sState.session, segments };
+        }
+
+        function showStrengthError(msg) {
+            const el = document.getElementById('sErrorMsg');
+            el.textContent = msg;
+            el.classList.add('show');
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+
+        function submitStrength() {
+            if (sState.submitting || !hasLoggedSets() || sState.lastState === 'old') return;
+            const payload = strengthPayload();
+            const btn = document.getElementById('sSubmitBtn');
+            document.getElementById('sErrorMsg').classList.remove('show');
+            sState.submitting = true;
+            btn.disabled = true;
+            btn.textContent = '正在記錄⋯';
+            postRecord(payload).then(r => {
+                sState.submitting = false;
+                // 舊版後端不認得 type:"strength"：回應裡不會有 session 與段數，不能算成功
+                if (r.ok && (r.json.session !== payload.session || typeof r.json.segments !== 'number')) {
+                    r = { ok: false, reason: 'rejected', detail: '後端版本較舊，重訓沒有寫進去，請先部署第 7 版後端' };
+                }
+                if (!r.ok) { renderStrength(); showStrengthError(errorMessageFor(r)); return; }
+
+                // 這次的紀錄成為下一次的「上次」
+                const exCount = sState.exercises.filter(e => e.sets.length).length;
+                let setCount = 0;
+                sState.exercises.filter(e => e.sets.length).forEach(ex => {
+                    setCount += ex.sets.length;
+                    sState.last[ex.key] = {
+                        date: payload.date, session: payload.session,
+                        segments: payload.segments.filter(seg => exKey(seg.id, seg.name) === ex.key)
+                    };
+                });
+                saveLastCache();
+                clearStrengthDraft();
+                syncStrengthDay(payload.date);
+                sState.exercises = [];
+                sState.cur = -1;
+                sState.input = { w: null, r: null, rpe: null, n: 1 };
+                renderStrength();
+                showSuccess('存好了', `${exCount} 個動作、${setCount} 組<br>今天有動起來`);
+            });
+        }
+
+        // 後端已把「能量日誌」那天的重訓勾起來；同步畫面上已載入的日誌與週記，之後從那裡送出才不會蓋回 FALSE
+        function syncStrengthDay(date) {
+            if (state.date === date && !state.strength) {
+                state.strength = true;
+                document.getElementById('strengthBtn').classList.add('active');
+            }
+            if (weekState.days[date]) {
+                weekState.days[date].重訓 = true;
+                if (weekState.daysOrig[date]) weekState.daysOrig[date].重訓 = true;
+                renderDayMatrix();
+            }
         }
 
         // 頁面加載時初始化
