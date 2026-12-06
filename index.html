@@ -903,6 +903,69 @@
         .s-row .nm { font-size: 15px; }
         .s-row .sm { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.6; }
         .s-row.cur .nm { color: #f0b888; }
+        .s-log-head { text-align: center; margin: -12px 0 24px; }
+        #sLogView[hidden], #sReadView[hidden] { display: none; }
+
+        /* ===== S2：重訓查看（月曆＋部位色階）。單一色相，沒練的格子只是底色 ===== */
+        .sv-indicator { text-align: center; margin: -18px 0 14px; }
+        .sv-indicator:empty { display: none; }
+        .sv-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .sv-nav .card-title { margin-bottom: 0; flex: 1; }
+        .sv-nav button {
+            width: 40px; height: 36px; flex: none;
+            background: none; border: 1px solid var(--border); border-radius: 10px;
+            color: var(--accent); font-size: 20px; cursor: pointer;
+        }
+        .sv-nav button:disabled { opacity: 0.25; cursor: default; }
+        .sv-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .sv-cal .dow { text-align: center; font-size: 11px; color: var(--text-muted); padding-bottom: 4px; }
+        .sv-cal button {
+            height: 40px;
+            background: none; border: 1px solid transparent; border-radius: 10px;
+            color: var(--text-muted); font-size: 14px; font-family: inherit;
+            font-variant-numeric: tabular-nums; cursor: pointer;
+        }
+        .sv-cal button.has { background: rgba(240,168,104,0.22); color: #f0b888; font-weight: 600; }
+        .sv-cal button.today { text-decoration: underline; text-underline-offset: 3px; }
+        .sv-cal button.sel { border-color: rgba(240,168,104,0.9); }
+        .sv-cal button:disabled { opacity: 0.3; cursor: default; }
+        .sv-day { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+        .sv-day:empty { display: none; }
+        .sv-day-title { font-size: 13px; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 4px; }
+        .sv-session { font-size: 13px; color: var(--accent); margin: 12px 0 2px; letter-spacing: 1px; }
+        .sv-ex { padding: 8px 0; border-top: 1px solid var(--border); }
+        .sv-session + .sv-ex { border-top: none; }
+        .sv-ex .nm { font-size: 15px; }
+        .sv-ex .sg { font-size: 13px; color: var(--text); opacity: 0.85; line-height: 1.7; font-variant-numeric: tabular-nums; }
+        .sv-ex .nt { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-top: 2px; }
+        .sv-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 6px 0; }
+
+        .sv-heat { display: grid; gap: 3px; align-items: center; font-variant-numeric: tabular-nums; }
+        .sv-heat .wk {
+            background: none; border: none; padding: 0 0 4px;
+            font-size: 10px; color: var(--text-muted); font-family: inherit; cursor: pointer;
+        }
+        .sv-heat .wk.sel { color: #f0b888; font-weight: 700; }
+        .sv-heat .lb { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sv-heat .lb.rg { font-size: 13px; color: var(--text); font-weight: 600; padding-top: 6px; }
+        .sv-heat .c { height: 20px; border-radius: 4px; border: none; padding: 0; cursor: pointer; }
+        .sv-heat .c.rg { height: 26px; margin-top: 6px; }
+        .sv-heat .c.sel { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
+        .lv0 { background: rgba(255,255,255,0.05); }
+        .lv1 { background: rgba(240,168,104,0.16); }
+        .lv2 { background: rgba(240,168,104,0.32); }
+        .lv3 { background: rgba(240,168,104,0.52); }
+        .lv4 { background: rgba(240,168,104,0.74); }
+        .lv5 { background: rgba(240,168,104,0.96); }
+        .sv-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+        .sv-legend i { display: block; width: 14px; height: 10px; border-radius: 2px; }
+        .sv-week { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .sv-week:empty { display: none; }
+        .sv-week .rg { font-size: 13px; color: var(--accent); margin: 10px 0 2px; letter-spacing: 1px; }
+        .sv-mu { display: grid; grid-template-columns: 12px 1fr; gap: 8px; padding: 5px 0; align-items: start; }
+        .sv-mu i { display: block; width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; }
+        .sv-mu .nm { font-size: 14px; }
+        .sv-mu .ex { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
     </style>
 </head>
 <body>
@@ -1146,6 +1209,38 @@
       <div class="panel" id="panelStrength" hidden>
         <div class="header">
             <h1>重訓</h1>
+            <div class="week-chips" id="sModeChips"></div>
+        </div>
+
+        <!-- S2：查看。月曆查某天的每一段；部位色階看每週練到哪裡 -->
+        <div id="sReadView" hidden>
+            <div class="load-indicator done sv-indicator" id="svIndicator"></div>
+
+            <div class="card">
+                <div class="sv-nav">
+                    <button type="button" id="svMonthPrev" onclick="shiftViewMonth(-1)" aria-label="上個月">‹</button>
+                    <div class="card-title" id="svMonth"></div>
+                    <button type="button" id="svMonthNext" onclick="shiftViewMonth(1)" aria-label="下個月">›</button>
+                </div>
+                <div class="sv-cal" id="svCal"></div>
+                <div class="sv-day" id="svDay"></div>
+            </div>
+
+            <div class="card">
+                <div class="sv-nav">
+                    <button type="button" id="svHeatPrev" onclick="shiftHeatWeeks(-1)" aria-label="往前四週">‹</button>
+                    <div class="card-title">每週練到的部位</div>
+                    <button type="button" id="svHeatNext" onclick="shiftHeatWeeks(1)" aria-label="往後四週">›</button>
+                </div>
+                <div class="card-hint">一欄是週一到週日；顏色越深練得越多<br>上肢的量 ×<span id="svUpperFactor"></span> 再比</div>
+                <div class="sv-heat" id="svHeat"></div>
+                <div class="sv-legend" aria-hidden="true">少 <i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><i class="lv5"></i> 多</div>
+                <div class="sv-week" id="svWeek"></div>
+            </div>
+        </div>
+
+        <div id="sLogView">
+        <div class="s-log-head">
             <p><input type="date" class="s-date" id="sDate" onchange="setStrengthDate(this.value)" aria-label="訓練日期"></p>
             <div class="week-chips" id="sSessionChips"></div>
             <div class="load-indicator done" id="sLoadIndicator"></div>
@@ -1175,6 +1270,7 @@
 
         <button class="submit-btn" id="sSubmitBtn" onclick="submitStrength()" disabled>結束，送出</button>
         <div class="week-note">每一組都先存在這台手機，網路斷了也不會不見</div>
+        </div>
       </div>
     </div>
 
@@ -1234,7 +1330,7 @@
             loadFailed: false    // F4：該日期載入失敗時封鎖送出，避免用預設值覆蓋既有資料
         };
         // F4
-        const EXPECTED_BACKEND_VERSION = 7;   // S1：重訓（上次紀錄、寫入「重訓」工作表）
+        const EXPECTED_BACKEND_VERSION = 8;   // S1：重訓（上次紀錄、寫入「重訓」工作表）；S2：重訓區間讀取
         const POST_TIMEOUT_MS = 20000;
         const BACKFILL_DAYS = 7;   // F2：今天與往前 6 天
 
@@ -2328,44 +2424,48 @@
 
         // ===== S1：重訓 =====
         // 動作庫：先收教練課出現過的動作，加上幾個常見動作；器材照片建檔後再增修。ID 與「重訓」工作表 E 欄一致。
+        // S2：pri／sec 是主要／輔助肌群（MUSCLES 的 id）；bw 是自體重、彈力帶動作佔體重的比例；
+        // aliases 讓工作表裡動作 ID 空白（當時用「其他」記）的列也能用名稱對回來。
         const STRENGTH_GROUPS = ['下肢', '上肢推', '上肢拉', '肩胛與肩袖', '核心'];
         const EXERCISES = [
-            { id: 'db-thruster', name: '深蹲火箭推', group: '下肢', load: 'kg' },
-            { id: 'goblet-squat', name: '高腳杯深蹲', group: '下肢', load: 'kg' },
-            { id: 'db-stepup', name: '登階', group: '下肢', load: 'kg' },
-            { id: 'stepup-press', name: '登階火箭推', group: '下肢', load: 'kg' },
-            { id: 'smith-split-squat-stepup', name: 'Smith 分腿蹲＋登階', group: '下肢', load: 'smith' },
-            { id: 'walking-lunge', name: '行走弓箭步（前／後）', group: '下肢', load: 'kg' },
-            { id: 'leg-press', name: '腿推機', group: '下肢', load: 'kg', step: 5 },
-            { id: 'stiff-leg-deadlift', name: '直膝硬舉', group: '下肢', load: 'kg' },
-            { id: 'db-rdl', name: '啞鈴羅馬尼亞硬舉', group: '下肢', load: 'perHandKg' },
-            { id: 'db-sl-rdl-hip-ir', name: '單腳 RDL＋骨盆內旋', group: '下肢', load: 'kg' },
-            { id: 'smith-sl-deadlift-hip-ir', name: 'Smith 單腳硬舉＋骨盆內旋', group: '下肢', load: 'smith' },
-            { id: 'sl-glute-bridge-bench', name: '單腳臀橋（板凳）', group: '下肢', load: 'bodyweight' },
-            { id: 'db-floor-press', name: '地板啞鈴臥推', group: '上肢推', load: 'perHandKg' },
-            { id: 'db-bench-press', name: '啞鈴臥推', group: '上肢推', load: 'perHandKg' },
-            { id: 'smith-shoulder-press', name: 'Smith 肩推', group: '上肢推', load: 'smith' },
-            { id: 'db-shoulder-press', name: '啞鈴肩推', group: '上肢推', load: 'perHandKg' },
-            { id: 'cable-fly', name: 'Cable 夾胸', group: '上肢推', load: 'stack' },
-            { id: 'assisted-dip', name: '輔助雙槓撐體', group: '上肢推', load: 'assist' },
-            { id: 'kneeling-pushup', name: '跪姿伏地挺身', group: '上肢推', load: 'bodyweight' },
-            { id: 'kneeling-pushup-incline', name: '跪姿伏地挺身（墊高）', group: '上肢推', load: 'bodyweight' },
-            { id: 'pushup-shoulder-tap', name: '伏地挺身碰肩', group: '上肢推', load: 'bodyweight' },
-            { id: 'trx-row', name: 'TRX 反向划船', group: '上肢拉', load: 'bodyweight' },
-            { id: 'band-pullup', name: '彈力帶輔助引體向上', group: '上肢拉', load: 'band' },
-            { id: 'lat-pulldown', name: '滑輪下拉', group: '上肢拉', load: 'stack' },
-            { id: 'seated-cable-row', name: '坐姿划船（Cable）', group: '上肢拉', load: 'stack' },
-            { id: 'db-row', name: '單手啞鈴划船', group: '上肢拉', load: 'kg' },
-            { id: 'scap-y-raise', name: '肩胛 Y 字上舉', group: '肩胛與肩袖', load: 'bodyweight' },
-            { id: 'serratus-l-raise', name: '前鋸肌 L 字上舉', group: '肩胛與肩袖', load: 'lb' },
-            { id: 'cuban-rotation', name: '招財貓', group: '肩胛與肩袖', load: 'lb' },
-            { id: 'cable-shoulder-abduction', name: 'Cable 肩外展', group: '肩胛與肩袖', load: 'stack' },
-            { id: 'cable-shoulder-ir', name: 'Cable 肩內旋', group: '肩胛與肩袖', load: 'stack' },
-            { id: 'trx-crunch', name: 'TRX 捲腹', group: '核心', load: 'bodyweight' },
-            { id: 'captains-chair-crunch', name: '單槓肘撐捲腹', group: '核心', load: 'bodyweight' },
-            { id: 'plank-rotation', name: '棒式側轉', group: '核心', load: 'bodyweight' },
-            { id: 'bear-crawl', name: '熊爬（前進／後退）', group: '核心', load: 'bodyweight' },
-            { id: 'ab-crunch-machine', name: '捲腹機', group: '核心', load: 'stack', step: 2 }
+            { id: 'db-thruster', name: '深蹲火箭推', group: '下肢', load: 'kg', pri: ['quads', 'glutes', 'front-delt'], sec: ['triceps'] },
+            { id: 'goblet-squat', name: '高腳杯深蹲', group: '下肢', load: 'kg', pri: ['quads', 'glutes'], sec: ['abs'] },
+            { id: 'db-stepup', name: '登階', group: '下肢', load: 'kg', pri: ['quads', 'glutes'], sec: ['glute-med', 'hams'] },
+            { id: 'stepup-press', name: '登階火箭推', group: '下肢', load: 'kg', pri: ['quads', 'glutes', 'front-delt'], sec: ['triceps', 'glute-med'] },
+            { id: 'smith-split-squat-stepup', name: 'Smith 分腿蹲＋登階', group: '下肢', load: 'smith', pri: ['quads', 'glutes'], sec: ['glute-med', 'hams'] },
+            { id: 'walking-lunge', name: '行走弓箭步（前／後）', group: '下肢', load: 'kg', pri: ['quads', 'glutes'], sec: ['glute-med', 'hams'] },
+            { id: 'leg-press', name: '腿推機', group: '下肢', load: 'kg', step: 5, pri: ['quads'], sec: ['glutes'] },
+            { id: 'stiff-leg-deadlift', name: '直膝硬舉', group: '下肢', load: 'kg', pri: ['hams', 'glutes'], sec: ['erectors'] },
+            { id: 'db-rdl', name: '啞鈴羅馬尼亞硬舉', group: '下肢', load: 'perHandKg', pri: ['hams', 'glutes'], sec: ['erectors'] },
+            { id: 'db-sl-rdl-hip-ir', name: '單腳 RDL＋骨盆內旋', group: '下肢', load: 'kg', pri: ['hams', 'glutes'], sec: ['glute-med'] },
+            { id: 'smith-sl-deadlift-hip-ir', name: 'Smith 單腳硬舉＋骨盆內旋', group: '下肢', load: 'smith', pri: ['hams', 'glutes'], sec: ['glute-med'] },
+            { id: 'sl-glute-bridge-bench', name: '單腳臀橋（板凳）', group: '下肢', load: 'bodyweight', bw: 0.6, pri: ['glutes'], sec: ['hams'] },
+            { id: 'db-floor-press', name: '地板啞鈴臥推', group: '上肢推', load: 'perHandKg', pri: ['chest', 'triceps'], sec: ['front-delt'] },
+            { id: 'db-bench-press', name: '啞鈴臥推', group: '上肢推', load: 'perHandKg', pri: ['chest'], sec: ['front-delt', 'triceps'] },
+            { id: 'incline-press', name: '上斜臥推', group: '上肢推', load: 'kg', pri: ['chest'], sec: ['front-delt', 'triceps'] },
+            { id: 'smith-shoulder-press', name: 'Smith 肩推', group: '上肢推', load: 'smith', pri: ['front-delt'], sec: ['side-delt', 'triceps'] },
+            { id: 'db-shoulder-press', name: '啞鈴肩推', group: '上肢推', load: 'perHandKg', pri: ['front-delt'], sec: ['side-delt', 'triceps'] },
+            { id: 'cable-fly', name: 'Cable 夾胸', group: '上肢推', load: 'stack', pri: ['chest'], sec: ['front-delt'] },
+            { id: 'assisted-dip', name: '輔助雙槓撐體', group: '上肢推', load: 'assist', pri: ['triceps', 'chest'], sec: ['front-delt'] },
+            { id: 'kneeling-pushup', name: '跪姿伏地挺身', group: '上肢推', load: 'bodyweight', bw: 0.5, pri: ['chest'], sec: ['triceps', 'front-delt'] },
+            { id: 'kneeling-pushup-incline', name: '跪姿伏地挺身（墊高）', group: '上肢推', load: 'bodyweight', bw: 0.4, pri: ['chest'], sec: ['triceps', 'front-delt'] },
+            { id: 'pushup-shoulder-tap', name: '伏地挺身碰肩', group: '上肢推', load: 'bodyweight', bw: 0.65, pri: ['chest'], sec: ['triceps', 'obliques'] },
+            { id: 'trx-row', name: 'TRX 反向划船', group: '上肢拉', load: 'bodyweight', bw: 0.5, pri: ['mid-back', 'lats'], sec: ['biceps', 'rear-delt'] },
+            { id: 'band-pullup', name: '彈力帶輔助引體向上', group: '上肢拉', load: 'band', bw: 0.6, pri: ['lats'], sec: ['biceps', 'mid-back'] },
+            { id: 'assisted-pullup', name: '雙槓輔助上拉', aliases: ['輔助引體向上', '輔助上拉'], group: '上肢拉', load: 'assist', pri: ['lats'], sec: ['biceps', 'mid-back'] },
+            { id: 'lat-pulldown', name: '滑輪下拉', group: '上肢拉', load: 'stack', pri: ['lats'], sec: ['biceps', 'mid-back'] },
+            { id: 'seated-cable-row', name: '坐姿划船（Cable）', aliases: ['Cable 坐姿划船', '坐姿划船'], group: '上肢拉', load: 'stack', pri: ['lats', 'mid-back'], sec: ['biceps', 'rear-delt'] },
+            { id: 'db-row', name: '單手啞鈴划船', group: '上肢拉', load: 'kg', pri: ['lats'], sec: ['mid-back', 'biceps'] },
+            { id: 'scap-y-raise', name: '肩胛 Y 字上舉', group: '肩胛與肩袖', load: 'bodyweight', bw: 0.05, pri: ['mid-back'], sec: ['rear-delt'] },
+            { id: 'serratus-l-raise', name: '前鋸肌 L 字上舉', group: '肩胛與肩袖', load: 'lb', pri: ['serratus'], sec: ['front-delt'] },
+            { id: 'cuban-rotation', name: '招財貓', group: '肩胛與肩袖', load: 'lb', pri: ['rotator-cuff'], sec: ['rear-delt'] },
+            { id: 'cable-shoulder-abduction', name: 'Cable 肩外展', group: '肩胛與肩袖', load: 'stack', pri: ['side-delt'], sec: ['rotator-cuff'] },
+            { id: 'cable-shoulder-ir', name: 'Cable 肩內旋', group: '肩胛與肩袖', load: 'stack', pri: ['rotator-cuff'] },
+            { id: 'trx-crunch', name: 'TRX 捲腹', group: '核心', load: 'bodyweight', bw: 0.3, pri: ['abs'] },
+            { id: 'captains-chair-crunch', name: '單槓肘撐捲腹', group: '核心', load: 'bodyweight', bw: 0.3, pri: ['abs'], sec: ['obliques'] },
+            { id: 'plank-rotation', name: '棒式側轉', group: '核心', load: 'bodyweight', bw: 0.3, pri: ['obliques'], sec: ['abs'] },
+            { id: 'bear-crawl', name: '熊爬（前進／後退）', group: '核心', load: 'bodyweight', bw: 0.3, pri: ['abs'], sec: ['front-delt', 'serratus'] },
+            { id: 'ab-crunch-machine', name: '捲腹機', aliases: ['捲腹'], group: '核心', load: 'stack', step: 2, pri: ['abs'] }
         ];
         // 重量寫法：label 是寫進工作表 H 欄的字；weighted=false 的不顯示重量輸入
         const LOAD_TYPES = {
@@ -2490,6 +2590,7 @@
         function onStrengthShown() {
             if (sState.lastState === 'idle') loadStrengthLast();
             renderStrength();
+            if (sView.mode === 'read') ensureViewData();   // S2
         }
 
         async function loadStrengthLast() {
@@ -2549,6 +2650,7 @@
             document.getElementById('sDate').max = getTaiwanDate();
             document.getElementById('sSessionChips').innerHTML = STRENGTH_SESSIONS.map(x =>
                 `<button class="week-chip${x === sState.session ? ' selected' : ''}" onclick="setSession('${x}')" aria-pressed="${x === sState.session}">${x}</button>`).join('');
+            renderStrengthMode();   // S2：記錄｜查看
             renderStrengthIndicator();
             renderCurrentExercise();
             renderPicker();
@@ -2566,7 +2668,7 @@
             if (!ex) { el.hidden = true; el.innerHTML = ''; return; }
             el.hidden = false;
             const t = LOAD_TYPES[ex.load] || LOAD_TYPES.kg;
-            const rec = sState.last[ex.key];
+            const rec = lastRecOf(ex.key);
             const lastLine = rec && rec.segments.length ? fmtLast(rec) : '第一次記這個動作';
             const stepper = (field, label, value) => `
                 <div class="s-stepper">
@@ -2623,9 +2725,10 @@
 
         function renderPicker() {
             const today = dayIndex(getTaiwanDate());
-            const recent = Object.keys(sState.last)
-                .filter(k => today - dayIndex(sState.last[k].date) <= STRENGTH_RECENT_DAYS && defOf(k))
-                .sort((a, b) => (sState.last[a].date < sState.last[b].date ? 1 : -1));
+            // 用「其他」記過、後來收進動作庫的動作，併到動作庫的 ID（S2）
+            const recent = [...new Set(Object.keys(sState.last).map(canonicalKey))]
+                .filter(k => lastRecOf(k) && today - dayIndex(lastRecOf(k).date) <= STRENGTH_RECENT_DAYS && defOf(k))
+                .sort((a, b) => (lastRecOf(a).date < lastRecOf(b).date ? 1 : -1));
             const opt = def => `<option value="${escapeHtml(def.key)}">${escapeHtml(def.name)}</option>`;
             let html = `<option value="">${sState.cur >= 0 ? '換下一個動作⋯' : '選一個動作⋯'}</option>`;
             if (recent.length) html += `<optgroup label="最近做過">${recent.map(k => opt(defOf(k))).join('')}</optgroup>`;
@@ -2671,7 +2774,7 @@
         function prefillInput(ex) {
             const lastSet = ex.sets[ex.sets.length - 1];
             if (lastSet) { sState.input = { w: lastSet.w, r: lastSet.r, rpe: null, n: 1 }; return; }
-            const rec = sState.last[ex.key];
+            const rec = lastRecOf(ex.key);
             const seg = rec && rec.segments[rec.segments.length - 1];
             sState.input = seg ? { w: seg.weight, r: seg.reps, rpe: null, n: 1 } : { w: null, r: null, rpe: null, n: 1 };
         }
@@ -2831,6 +2934,8 @@
                 saveLastCache();
                 clearStrengthDraft();
                 syncStrengthDay(payload.date);
+                sView.loadedFrom = null;   // S2：下次打開「查看」重抓
+                sView.state = 'idle';
                 sState.exercises = [];
                 sState.cur = -1;
                 sState.input = { w: null, r: null, rpe: null, n: 1 };
@@ -2850,6 +2955,383 @@
                 if (weekState.daysOrig[date]) weekState.daysOrig[date].重訓 = true;
                 renderDayMatrix();
             }
+        }
+
+        // ===== S2：重訓查看（月曆＋部位色階）=====
+        // 規格見 docs/spec-s2-strength-view.md。只上色、不標達成；沒練的格子就是底色。
+        const MUSCLE_REGIONS = ['上肢', '下肢', '核心'];
+        const MUSCLES = [
+            { id: 'chest', name: '胸大肌', region: '上肢' },
+            { id: 'front-delt', name: '三角肌前束', region: '上肢' },
+            { id: 'side-delt', name: '三角肌中束', region: '上肢' },
+            { id: 'rear-delt', name: '三角肌後束', region: '上肢' },
+            { id: 'triceps', name: '肱三頭肌', region: '上肢' },
+            { id: 'biceps', name: '肱二頭肌', region: '上肢' },
+            { id: 'lats', name: '闊背肌', region: '上肢' },
+            { id: 'mid-back', name: '中下斜方肌', region: '上肢' },   // 含菱形肌
+            { id: 'serratus', name: '前鋸肌', region: '上肢' },
+            { id: 'rotator-cuff', name: '旋轉肌袖', region: '上肢' },
+            { id: 'quads', name: '股四頭肌', region: '下肢' },
+            { id: 'glutes', name: '臀大肌', region: '下肢' },
+            { id: 'glute-med', name: '臀中肌', region: '下肢' },
+            { id: 'hams', name: '腿後肌群', region: '下肢' },
+            { id: 'abs', name: '腹直肌', region: '核心' },
+            { id: 'obliques', name: '腹斜肌', region: '核心' },
+            { id: 'erectors', name: '豎脊肌', region: '核心' }
+        ];
+        const MUSCLE_BY_ID = Object.fromEntries(MUSCLES.map(m => [m.id, m]));
+        const REGION_FACTOR = { 上肢: 2, 下肢: 1, 核心: 1 };     // 上肢負荷上限通常較低，量要加成（2026-12-06 Daniel 定為 2）
+        const SECONDARY_SHARE = 0.5;   // 輔助肌群算一段量的一半
+        const BODY_KG = 65;            // Daniel 的體重：自體重、彈力帶、輔助機台換算用（2026-12-06 Daniel 決定直接寫進 repo）
+        const SMITH_BAR_KG = 12;       // Smith 空槓 11～13kg 取中間
+        const LB_TO_KG = 0.4536;
+        const HEAT_WEEKS = 8;          // 色階圖一次 8 週
+        const HEAT_SHIFT = 4;          // ‹ › 一次移 4 週
+        const HEAT_LEVELS = 5;
+        const STRENGTH_VIEW_MIN_VERSION = 8;
+        const STRENGTH_MODES = [['log', '記錄'], ['read', '查看']];
+
+        const sView = {
+            mode: 'log',
+            rows: [],            // 後端 ?strengthFrom&strengthTo 的段（含 date、session）
+            loadedFrom: null,    // rows 涵蓋 loadedFrom～今天
+            state: 'idle',       // idle｜loading｜ok｜failed｜old
+            token: 0,
+            month: null,         // 'YYYY-MM'
+            selDate: null,
+            heatEnd: null,       // 色階圖最後一欄的週一
+            selWeek: null
+        };
+
+        // 動作庫查詢：先用 ID，再用名稱或別名（工作表裡用「其他」記的列 ID 空白）
+        function exerciseOf(id, name) {
+            if (id) { const e = EXERCISES.find(x => x.id === id); if (e) return e; }
+            const n = String(name || '').trim();
+            return EXERCISES.find(x => x.name === n || (x.aliases || []).includes(n)) || null;
+        }
+        function canonicalKey(key) {
+            if (!key.startsWith('name:')) return key;
+            const e = exerciseOf('', key.slice(5));
+            return e ? e.id : key;
+        }
+        // 上次紀錄：同一個動作可能一次用 ID、一次用名稱記，取比較新的那筆
+        function lastRecOf(key) {
+            let best = null;
+            Object.keys(sState.last).forEach(k => {
+                if (k !== key && canonicalKey(k) !== key) return;
+                const rec = sState.last[k];
+                if (rec && rec.segments && rec.segments.length && (!best || rec.date > best.date)) best = rec;
+            });
+            return best;
+        }
+
+        // ----- 訓練量 -----
+        function segmentLoadKg(seg, ex) {
+            const w = typeof seg.weight === 'number' ? seg.weight : null;
+            switch (seg.load) {
+                case '自體重': return BODY_KG * ((ex && ex.bw) || 0.3);
+                case '彈力帶': return BODY_KG * ((ex && ex.bw) || 0.6);
+                case '輔助kg': return w === null ? null : Math.max(BODY_KG - w, BODY_KG * 0.1);
+                case '空槓+kg': return w === null ? null : w + SMITH_BAR_KG;
+                case '每手kg': return w === null ? null : w * 2;
+                case 'lb': return w === null ? null : w * LB_TO_KG;
+                default: return w;
+            }
+        }
+        // 重量或次數空白：只算「有練」，不算量（null）
+        function segmentVolume(seg, ex) {
+            const load = segmentLoadKg(seg, ex);
+            if (load === null || typeof seg.reps !== 'number') return null;
+            return load * seg.reps * (typeof seg.sets === 'number' && seg.sets > 0 ? seg.sets : 1);
+        }
+
+        // 週一 → { muscles: { 肌群: { vol, trained, ex: { 動作名: { sets, role } } } }, unmapped: Set }
+        function aggregateStrengthWeeks(rows) {
+            const out = {};
+            rows.forEach(seg => {
+                const mon = ymdFromIndex(mondayIndex(dayIndex(seg.date)));
+                const w = out[mon] || (out[mon] = { muscles: {}, unmapped: new Set() });
+                const ex = exerciseOf(seg.id, seg.name);
+                if (!ex || !ex.pri) { w.unmapped.add(seg.name); return; }
+                const vol = segmentVolume(seg, ex);
+                const sets = typeof seg.sets === 'number' && seg.sets > 0 ? seg.sets : 1;
+                const add = (mid, share, role) => {
+                    const m = MUSCLE_BY_ID[mid];
+                    if (!m) return;
+                    const cell = w.muscles[mid] || (w.muscles[mid] = { vol: 0, trained: false, ex: {} });
+                    cell.trained = true;
+                    if (vol !== null) cell.vol += vol * share * REGION_FACTOR[m.region];
+                    const e = cell.ex[ex.name] || (cell.ex[ex.name] = { sets: 0, role });
+                    e.sets += sets;
+                };
+                ex.pri.forEach(m => add(m, 1, '主'));
+                (ex.sec || []).forEach(m => add(m, SECONDARY_SHARE, '輔'));
+            });
+            return out;
+        }
+        function regionTotal(week, region) {
+            let vol = 0, trained = false;
+            if (week) MUSCLES.filter(m => m.region === region).forEach(m => {
+                const c = week.muscles[m.id];
+                if (c && c.trained) { trained = true; vol += c.vol; }
+            });
+            return { vol, trained };
+        }
+        // 0：沒練；1：有練但沒有數字；其餘依「這格 ÷ 最大格」開根號分級，讓小肌群的輕重量也看得出來
+        function heatLevel(cell, max) {
+            if (!cell || !cell.trained) return 0;
+            if (!(cell.vol > 0) || !(max > 0)) return 1;
+            return Math.min(HEAT_LEVELS, Math.max(1, Math.ceil(HEAT_LEVELS * Math.sqrt(cell.vol / max))));
+        }
+
+        // ----- 資料 -----
+        const monthOf = ymd => ymd.slice(0, 7);
+        const monthFirst = ym => ym + '-01';
+        function heatStart() { return ymdFromIndex(dayIndex(sView.heatEnd) - 7 * (HEAT_WEEKS - 1)); }
+
+        async function ensureViewData(force) {
+            const today = getTaiwanDate();
+            const f = [heatStart(), monthFirst(sView.month)].sort()[0];
+            if (!force && sView.state === 'ok' && sView.loadedFrom && f >= sView.loadedFrom) { renderStrengthView(); return; }
+            const token = ++sView.token;
+            sView.state = 'loading';
+            renderStrengthView();
+            try {
+                const res = await fetch(`${SCRIPT_URL}?strengthFrom=${f}&strengthTo=${today}`).then(r => r.json());
+                if (token !== sView.token) return;
+                if (typeof res.version === 'number' && res.version < STRENGTH_VIEW_MIN_VERSION) {
+                    sView.state = 'old';
+                    sView.rows = [];
+                    sView.loadedFrom = null;
+                } else if (!res.success || !Array.isArray(res.rows)) {
+                    throw new Error(res.error || '後端回傳失敗');
+                } else {
+                    const first = !sView.loadedFrom && !sView.selDate;
+                    sView.rows = res.rows.filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.name);
+                    sView.loadedFrom = f;
+                    sView.state = 'ok';
+                    if (first) { pickDefaultViewDate(); ensureViewData(); return; }   // 跳到的月份或週若超出已讀範圍會再抓
+                }
+            } catch (err) {
+                if (token !== sView.token) return;
+                console.error('重訓紀錄讀取失敗:', err);
+                sView.state = 'failed';
+            }
+            renderStrengthView();
+        }
+        function trainingDates() {
+            return [...new Set(sView.rows.map(r => r.date))].sort();
+        }
+        // 第一次打開：選最近一次有紀錄的那天，月曆翻到那個月
+        function pickDefaultViewDate() {
+            const dates = trainingDates();
+            const last = dates[dates.length - 1];
+            if (!last) return;
+            sView.month = monthOf(last);
+            selectViewDate(last, true);
+        }
+
+        function initStrengthView() {
+            const today = getTaiwanDate();
+            sView.month = monthOf(today);
+            sView.heatEnd = thisMonday();
+            sView.selWeek = thisMonday();
+        }
+
+        // ----- 操作 -----
+        function setStrengthMode(m) {
+            if (!STRENGTH_MODES.some(([k]) => k === m)) return;
+            sView.mode = m;
+            if (m === 'read') {
+                if (!sView.month) initStrengthView();
+                ensureViewData();
+            }
+            renderStrengthMode();
+        }
+        function shiftViewMonth(dir) {
+            const [y, m] = sView.month.split('-').map(Number);
+            const d = new Date(Date.UTC(y, m - 1 + dir, 1));
+            const ym = d.toISOString().slice(0, 7);
+            if (ym > monthOf(getTaiwanDate())) return;
+            sView.month = ym;
+            const inMonth = trainingDates().filter(x => monthOf(x) === ym);
+            if (inMonth.length) selectViewDate(inMonth[inMonth.length - 1], true);
+            else sView.selDate = null;
+            ensureViewData();
+        }
+        // 點月曆上的一天：色階圖也跟著選到那一週，範圍外就把那週捲進來
+        function selectViewDate(d, quiet) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isFutureDay(d)) return;
+            sView.selDate = d;
+            sView.month = monthOf(d);
+            const mon = ymdFromIndex(mondayIndex(dayIndex(d)));
+            sView.selWeek = mon;
+            if (mon > sView.heatEnd || mon < heatStart()) {
+                sView.heatEnd = ymdFromIndex(Math.min(dayIndex(thisMonday()), dayIndex(mon) + 7 * 2));
+            }
+            if (!quiet) ensureViewData();
+        }
+        function shiftHeatWeeks(dir) {
+            const next = dayIndex(sView.heatEnd) + dir * HEAT_SHIFT * 7;
+            sView.heatEnd = ymdFromIndex(Math.min(dayIndex(thisMonday()), next));
+            const s0 = heatStart();
+            if (sView.selWeek > sView.heatEnd || sView.selWeek < s0) sView.selWeek = sView.heatEnd;
+            ensureViewData();
+        }
+        function selectHeatWeek(mon) {
+            sView.selWeek = mon;
+            renderHeat();
+        }
+
+        // ----- 畫面 -----
+        function renderStrengthMode() {
+            document.getElementById('sModeChips').innerHTML = STRENGTH_MODES.map(([k, l]) =>
+                `<button class="week-chip${k === sView.mode ? ' selected' : ''}" onclick="setStrengthMode('${k}')" aria-pressed="${k === sView.mode}">${l}</button>`).join('');
+            document.getElementById('sLogView').hidden = sView.mode !== 'log';
+            document.getElementById('sReadView').hidden = sView.mode !== 'read';
+        }
+
+        function renderStrengthView() {
+            if (sView.mode !== 'read' || !sView.month) return;
+            const ind = document.getElementById('svIndicator');
+            ind.classList.remove('failed');
+            ind.classList.add('done');
+            switch (sView.state) {
+                case 'loading':
+                    ind.classList.remove('done');
+                    ind.textContent = '📂 讀取重訓紀錄⋯';
+                    break;
+                case 'old':
+                    ind.classList.add('failed');
+                    ind.textContent = '後端還沒更新到第 8 版，還不能查看紀錄（記錄不受影響）';
+                    break;
+                case 'failed':
+                    ind.classList.add('failed');
+                    ind.innerHTML = '讀不到重訓紀錄 · <span class="retry" onclick="ensureViewData(true)">重試</span>';
+                    break;
+                default:
+                    ind.textContent = '';
+            }
+            document.getElementById('svUpperFactor').textContent = REGION_FACTOR['上肢'];
+            renderCalendar();
+            renderDayDetail();
+            renderHeat();
+        }
+
+        function renderCalendar() {
+            const [y, m] = sView.month.split('-').map(Number);
+            document.getElementById('svMonth').textContent = `${y} 年 ${m} 月`;
+            document.getElementById('svMonthNext').disabled = sView.month >= monthOf(getTaiwanDate());
+            const first = dayIndex(monthFirst(sView.month));
+            const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+            const lead = first - mondayIndex(first);
+            const has = new Set(trainingDates());
+            const today = getTaiwanDate();
+            let html = ['一', '二', '三', '四', '五', '六', '日'].map(d => `<div class="dow">${d}</div>`).join('');
+            for (let i = 0; i < lead; i++) html += '<div></div>';
+            for (let i = 0; i < days; i++) {
+                const d = ymdFromIndex(first + i);
+                const cls = [has.has(d) ? 'has' : '', d === today ? 'today' : '', d === sView.selDate ? 'sel' : ''].filter(Boolean).join(' ');
+                html += `<button type="button" class="${cls}" onclick="selectViewDate('${d}')"${isFutureDay(d) ? ' disabled' : ''}
+                    aria-label="${shortMD(d)}${has.has(d) ? '，有重訓紀錄' : ''}" aria-pressed="${d === sView.selDate}">${i + 1}</button>`;
+            }
+            document.getElementById('svCal').innerHTML = html;
+        }
+
+        function renderDayDetail() {
+            const el = document.getElementById('svDay');
+            const d = sView.selDate;
+            if (!d || monthOf(d) !== sView.month) { el.innerHTML = ''; return; }
+            const rows = sView.rows.filter(r => r.date === d);
+            let html = `<div class="sv-day-title">${shortMD(d)}（週${dowOf(d)}）</div>`;
+            if (!rows.length) {
+                el.innerHTML = html + (sView.state === 'ok' ? '<div class="sv-empty">這天沒有重訓紀錄</div>' : '');
+                return;
+            }
+            // 場次 → 動作（保持後端排好的順序）
+            const sessions = [];
+            rows.forEach(r => {
+                let s = sessions.find(x => x.name === r.session);
+                if (!s) sessions.push(s = { name: r.session, exercises: [] });
+                const key = exKey(r.id, r.name);
+                let e = s.exercises.find(x => x.key === key);
+                if (!e) s.exercises.push(e = { key, name: r.name, segs: [], notes: [] });
+                e.segs.push(r);
+                if (r.note) e.notes.push(r.note);
+            });
+            sessions.forEach(s => {
+                html += `<div class="sv-session">${escapeHtml(s.name || '重訓')}</div>`;
+                s.exercises.forEach(e => {
+                    const segs = e.segs.map(seg => escapeHtml(fmtSegment(seg) + (typeof seg.rpe === 'number' ? ` · RPE ${fmtNum(seg.rpe)}` : ''))).join('<br>');
+                    html += `<div class="sv-ex"><div class="nm">${escapeHtml(e.name)}</div><div class="sg">${segs}</div>
+                        ${e.notes.length ? `<div class="nt">${escapeHtml(e.notes.join('；'))}</div>` : ''}</div>`;
+                });
+            });
+            el.innerHTML = html;
+        }
+
+        function renderHeat() {
+            const end = dayIndex(sView.heatEnd);
+            const weeks = Array.from({ length: HEAT_WEEKS }, (_, i) => ymdFromIndex(end - 7 * (HEAT_WEEKS - 1 - i)));
+            document.getElementById('svHeatNext').disabled = sView.heatEnd >= thisMonday();
+            const agg = aggregateStrengthWeeks(sView.rows.filter(r => r.date >= weeks[0] && r.date <= weekSunday(weeks[weeks.length - 1])));
+            let muscleMax = 0, regionMax = 0;
+            weeks.forEach(w => {
+                const a = agg[w];
+                if (!a) return;
+                Object.values(a.muscles).forEach(c => { muscleMax = Math.max(muscleMax, c.vol); });
+                MUSCLE_REGIONS.forEach(r => { regionMax = Math.max(regionMax, regionTotal(a, r).vol); });
+            });
+            const el = document.getElementById('svHeat');
+            el.style.gridTemplateColumns = `62px repeat(${HEAT_WEEKS}, 1fr)`;
+            const cell = (w, lv, extra, title) => `<button type="button" class="c lv${lv}${extra}${w === sView.selWeek ? ' sel' : ''}"
+                onclick="selectHeatWeek('${w}')" aria-label="${escapeHtml(title)}"></button>`;
+            let html = '<div></div>' + weeks.map(w => `<button type="button" class="wk${w === sView.selWeek ? ' sel' : ''}" onclick="selectHeatWeek('${w}')">${shortMD(w)}</button>`).join('');
+            MUSCLE_REGIONS.forEach(r => {
+                html += `<div class="lb rg">${r}</div>` + weeks.map(w => {
+                    const lv = heatLevel(regionTotal(agg[w], r), regionMax);
+                    return cell(w, lv, ' rg', `${shortMD(w)} 那週 ${r}，第 ${lv} 級`);
+                }).join('');
+            });
+            MUSCLE_REGIONS.forEach((r, ri) => {
+                MUSCLES.filter(m => m.region === r).forEach((m, mi) => {
+                    const gap = mi === 0 ? ` style="margin-top:${ri === 0 ? 14 : 8}px"` : '';
+                    html += `<div class="lb"${gap}>${m.name}</div>` + weeks.map(w => {
+                        const lv = heatLevel(agg[w] && agg[w].muscles[m.id], muscleMax);
+                        return cell(w, lv, '', `${shortMD(w)} 那週 ${m.name}，第 ${lv} 級`).replace('<button', `<button${gap}`);
+                    }).join('');
+                });
+            });
+            el.innerHTML = html;
+            renderWeekDetail(agg[sView.selWeek], muscleMax);
+        }
+
+        function renderWeekDetail(week, muscleMax) {
+            const el = document.getElementById('svWeek');
+            const mon = sView.selWeek;
+            if (!mon) { el.innerHTML = ''; return; }
+            let html = `<div class="sv-day-title">${shortMD(mon)}–${shortMD(weekSunday(mon))}</div>`;
+            if (!week) {
+                el.innerHTML = html + (sView.state === 'ok' ? '<div class="sv-empty">這週沒有重訓紀錄</div>' : '');
+                return;
+            }
+            MUSCLE_REGIONS.forEach(r => {
+                const list = MUSCLES.filter(m => m.region === r && week.muscles[m.id])
+                    .map(m => ({ m, c: week.muscles[m.id] }))
+                    .sort((a, b) => b.c.vol - a.c.vol);
+                if (!list.length) return;
+                html += `<div class="rg">${r}</div>`;
+                list.forEach(({ m, c }) => {
+                    const exs = Object.entries(c.ex)
+                        .sort((a, b) => (a[1].role === b[1].role ? b[1].sets - a[1].sets : a[1].role === '主' ? -1 : 1))
+                        .map(([n, e]) => `${escapeHtml(n)} ${e.sets} 組（${e.role}）`).join('、');
+                    html += `<div class="sv-mu"><i class="lv${heatLevel(c, muscleMax)}"></i><div><div class="nm">${m.name}</div><div class="ex">${exs}</div></div></div>`;
+                });
+            });
+            if (week.unmapped.size) {
+                html += `<div class="sv-empty" style="text-align:left;margin-top:8px">動作庫裡沒有部位資料：${[...week.unmapped].map(escapeHtml).join('、')}</div>`;
+            }
+            el.innerHTML = html;
         }
 
         // 頁面加載時初始化

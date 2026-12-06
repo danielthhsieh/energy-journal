@@ -5,7 +5,7 @@ const SHEET_NAME = "能量日誌";
 
 // F4：後端版本。所有 JSON 回應都帶 version，前端與 curl ?ping=1 可據此確認部署已生效。
 // 每次改後端且需要部署時 +1。
-const BACKEND_VERSION = 7;   // 5：W1 週記；6：週記帶每天的分數、活動與單日筆記（寫回「能量日誌」B～D、E～H、J），區間讀取納入只有活動或文字的日子；7：S1 重訓（讀上次紀錄、寫入「重訓」工作表）
+const BACKEND_VERSION = 8;   // 5：W1 週記；6：週記帶每天的分數、活動與單日筆記（寫回「能量日誌」B～D、E～H、J），區間讀取納入只有活動或文字的日子；7：S1 重訓（讀上次紀錄、寫入「重訓」工作表）；8：S2 重訓區間讀取（日曆與部位色階）
 
 // F0：跳過標記欄位（K 欄）。一列資料共 11 欄：A 日期 … J 反思，K 跳過
 const COL_SKIP = 11;
@@ -343,6 +343,44 @@ function doGetStrengthLast() {
   return jsonOut({ success: true, count: Object.keys(last).length, last: last });
 }
 
+// S2：GET ?strengthFrom=YYYY-MM-DD&strengthTo=YYYY-MM-DD
+// 區間內所有段：{ from, to, rows: [{ date, session, order, seq, id, name, weight, load, reps, sets, rpe, note }] }
+// 依日期、同一天裡場次在工作表的先後、動作順序、段序排好。
+const STRENGTH_RANGE_MAX_DAYS = 1000;
+function doGetStrengthLog(fromStr, toStr) {
+  const from = parseTaipeiDate(fromStr);
+  const to = parseTaipeiDate(toStr);
+  if (!from || !to || from > to) {
+    return jsonOut({ success: false, error: "日期格式錯誤或 from 晚於 to" });
+  }
+  if (Math.round((to - from) / 86400000) + 1 > STRENGTH_RANGE_MAX_DAYS) {
+    return jsonOut({ success: false, error: "區間上限 " + STRENGTH_RANGE_MAX_DAYS + " 天" });
+  }
+  const f = fmtTaipei(from), t = fmtTaipei(to);
+  const firstSeen = {};   // 日期＋場次 → 第一次出現的列，決定同一天兩場的先後
+  const picked = [];
+  readStrengthRows(getStrengthSheet()).forEach(x => {
+    if (x.date < f || x.date > t) return;
+    const sk = x.date + "|" + x.session;
+    if (!(sk in firstSeen)) firstSeen[sk] = x.row;
+    picked.push(x);
+  });
+  picked.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    const sa = firstSeen[a.date + "|" + a.session], sb = firstSeen[b.date + "|" + b.session];
+    if (sa !== sb) return sa - sb;
+    const ga = strengthSegment(a.values), gb = strengthSegment(b.values);
+    return ((ga.order || 0) - (gb.order || 0)) || ((ga.seq || 0) - (gb.seq || 0)) || (a.row - b.row);
+  });
+  const rows = picked.map(x => {
+    const seg = strengthSegment(x.values);
+    seg.date = x.date;
+    seg.session = x.session;
+    return seg;
+  });
+  return jsonOut({ success: true, from: f, to: t, rows: rows });
+}
+
 // POST { type: "strength", date, session, segments: [{ id, name, load, weight, reps, sets, rpe, note }] }
 // segments 依動作分組、依送出順序排；同一動作的段要連在一起。數字欄都可為 null（C4：只有動作名必填）。
 // 先驗證全部，有一筆不合就整包拒絕，什麼都不寫。
@@ -531,6 +569,10 @@ function doGet(e) {
     // S1：重訓的上次紀錄
     if (e.parameter.strengthLast) {
       return doGetStrengthLast();
+    }
+    // S2：重訓區間（日曆、部位色階）
+    if (e.parameter.strengthFrom && e.parameter.strengthTo) {
+      return doGetStrengthLog(String(e.parameter.strengthFrom), String(e.parameter.strengthTo));
     }
 
     // F1：有 from 與 to 走區間讀取；否則沿用單日邏輯
@@ -778,6 +820,13 @@ function testReadWeekly() {
 // S1：只讀測試（不寫入）。列出每個動作的上次紀錄
 function testReadStrengthLast() {
   Logger.log(doGet({ parameter: { strengthLast: "1" } }).getContent().slice(0, 1500));
+}
+
+// S2：只讀測試（不寫入）。列出最近 60 天的重訓段
+function testReadStrengthLog() {
+  const to = new Date();
+  const from = new Date(to.getTime() - 59 * 86400000);
+  Logger.log(doGet({ parameter: { strengthFrom: fmtTaipei(from), strengthTo: fmtTaipei(to) } }).getContent().slice(0, 1500));
 }
 
 function testReadToday() {
