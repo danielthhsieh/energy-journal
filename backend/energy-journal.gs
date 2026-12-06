@@ -5,7 +5,7 @@ const SHEET_NAME = "能量日誌";
 
 // F4：後端版本。所有 JSON 回應都帶 version，前端與 curl ?ping=1 可據此確認部署已生效。
 // 每次改後端且需要部署時 +1。
-const BACKEND_VERSION = 4;
+const BACKEND_VERSION = 5;   // 5：W1 週記（工作表「週記」、?week=、?weeksFrom=&weeksTo=、POST type:"week"）
 
 // F0：跳過標記欄位（K 欄）。一列資料共 11 欄：A 日期 … J 反思，K 跳過
 const COL_SKIP = 11;
@@ -33,6 +33,145 @@ function setupF0() {
   const sheet = ss.getSheetByName(SHEET_NAME);
   const created = ensureSkipHeader(sheet);
   Logger.log(created ? "✓ setupF0 完成：K1 = 跳過" : "✓ setupF0：K1 已存在，無需變更（值：" + sheet.getRange(1, COL_SKIP).getValue() + "）");
+}
+
+// ===== W1：週記 =====
+// 獨立工作表「週記」，一週一列，以 A 欄週一日期為鍵覆蓋寫入。不碰「能量日誌」工作表。
+const WEEKLY_SHEET_NAME = "週記";
+const WEEKLY_HEADERS = [
+  "週一", "標題", "壓力", "清晰", "電量",
+  "散步次數", "冥想次數", "重訓次數", "跑步次數",
+  "心理狀態變化", "做了哪些事", "感謝", "反思", "呼應隨想卡", "更新時間"
+];
+const WEEKLY_WIDTH = WEEKLY_HEADERS.length;   // 15 欄：A～O
+const WEEKLY_TEXT_MAX = 1000;
+const WEEKLY_RANGE_MAX_WEEKS = 26;
+// 欄位 key（前端與 JSON 用）→ 欄位索引（0 起算）
+const WEEKLY_SCORE_KEYS = ["壓力", "清晰", "電量"];                       // C～E
+const WEEKLY_COUNT_KEYS = ["散步", "冥想", "重訓", "跑步"];               // F～I
+const WEEKLY_TEXT_KEYS = ["心理狀態變化", "做了哪些事", "感謝", "反思"];   // J～M
+
+// 取得（必要時建立）週記工作表與標題列。A1 為空才寫標題，不覆蓋既有內容。
+function getWeeklySheet() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sheet = ss.getSheetByName(WEEKLY_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(WEEKLY_SHEET_NAME);
+    Logger.log("W1：已建立工作表「" + WEEKLY_SHEET_NAME + "」");
+  }
+  const a1 = sheet.getRange(1, 1).getValue();
+  if (a1 === "" || a1 === null) {
+    sheet.getRange(1, 1, 1, WEEKLY_WIDTH).setValues([WEEKLY_HEADERS]);
+    sheet.setFrozenRows(1);
+    Logger.log("W1：已寫入標題列");
+  }
+  return sheet;
+}
+
+// W1：一次性設定。在 Apps Script 編輯器手動執行一次即可（不執行也行，第一次寫入時會自動建立）。
+function setupWeekly() {
+  const sheet = getWeeklySheet();
+  Logger.log("✓ setupWeekly：工作表「" + sheet.getName() + "」，標題列 = " + sheet.getRange(1, 1, 1, WEEKLY_WIDTH).getValues()[0].join(" | "));
+}
+
+function parseTaipeiDate(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd))) return null;
+  const d = new Date(ymd + "T00:00:00+08:00");
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtTaipei(d) {
+  return Utilities.formatDate(d, "Asia/Taipei", "yyyy-MM-dd");
+}
+// 週一檢查：以台灣時區的星期幾判斷（"u" 週一=1）
+function isMonday(d) {
+  return Utilities.formatDate(d, "Asia/Taipei", "u") === "1";
+}
+
+function weeklyRowToObject(r) {
+  const num = v => (typeof v === "number" ? v : null);
+  const obj = { week: fmtTaipei(r[0]), 標題: r[1] || "" };
+  WEEKLY_SCORE_KEYS.forEach((k, i) => { obj[k] = num(r[2 + i]); });
+  WEEKLY_COUNT_KEYS.forEach((k, i) => { obj[k] = num(r[5 + i]); });
+  WEEKLY_TEXT_KEYS.forEach((k, i) => { obj[k] = r[9 + i] ? String(r[9 + i]) : ""; });
+  obj.呼應隨想卡 = r[13] ? String(r[13]) : "";
+  obj.更新時間 = r[14] instanceof Date ? r[14].toISOString() : "";
+  return obj;
+}
+
+// 讀出所有週記列：[{ row, week, values }]
+function readWeeklyRows(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 1, lastRow - 1, WEEKLY_WIDTH).getValues();
+  const out = [];
+  for (let i = 0; i < values.length; i++) {
+    if (!(values[i][0] instanceof Date)) continue;
+    out.push({ row: i + 2, week: fmtTaipei(values[i][0]), values: values[i] });
+  }
+  return out;
+}
+
+// GET ?week=YYYY-MM-DD（週一）
+function doGetWeek(weekStr) {
+  const d = parseTaipeiDate(weekStr);
+  if (!d || !isMonday(d)) return jsonOut({ success: false, error: "week 必須是週一的 YYYY-MM-DD" });
+  const sheet = getWeeklySheet();
+  const hit = readWeeklyRows(sheet).find(x => x.week === weekStr);
+  if (!hit) return jsonOut({ success: true, found: false, week: weekStr });
+  return jsonOut({ success: true, found: true, week: weekStr, data: weeklyRowToObject(hit.values) });
+}
+
+// GET ?weeksFrom=YYYY-MM-DD&weeksTo=YYYY-MM-DD（含頭尾；只回傳有寫的週）
+function doGetWeeks(fromStr, toStr) {
+  const from = parseTaipeiDate(fromStr), to = parseTaipeiDate(toStr);
+  if (!from || !to || from > to) return jsonOut({ success: false, error: "日期格式錯誤或 weeksFrom 晚於 weeksTo" });
+  if ((to - from) / 86400000 > WEEKLY_RANGE_MAX_WEEKS * 7) {
+    return jsonOut({ success: false, error: "區間上限 " + WEEKLY_RANGE_MAX_WEEKS + " 週" });
+  }
+  const sheet = getWeeklySheet();
+  const weeks = readWeeklyRows(sheet)
+    .filter(x => x.week >= fromStr && x.week <= toStr)
+    .map(x => weeklyRowToObject(x.values))
+    .sort((a, b) => (a.week < b.week ? -1 : 1));
+  return jsonOut({ success: true, weeksFrom: fromStr, weeksTo: toStr, weeks: weeks });
+}
+
+// POST { type: "week", week, 標題, 壓力…, 散步…, 心理狀態變化…, 呼應隨想卡 }
+// 所有內容欄位都選填；分數 1～10 或 null（寫空白），次數 0～7 或 null。
+function doPostWeek(data) {
+  const d = parseTaipeiDate(data.week);
+  if (!d || !isMonday(d)) return jsonOut({ success: false, error: "week 必須是週一的 YYYY-MM-DD" });
+  const weekStr = fmtTaipei(d);
+
+  const score = v => (typeof v === "number" && v >= 1 && v <= 10 ? Math.round(v) : "");
+  const count = v => (typeof v === "number" && v >= 0 && v <= 7 ? Math.round(v) : "");
+  const text = v => (typeof v === "string" ? v.slice(0, WEEKLY_TEXT_MAX) : "");
+
+  const newRow = [d, text(data.標題).slice(0, 100)];
+  WEEKLY_SCORE_KEYS.forEach(k => newRow.push(score(data[k])));
+  WEEKLY_COUNT_KEYS.forEach(k => newRow.push(count(data[k])));
+  WEEKLY_TEXT_KEYS.forEach(k => newRow.push(text(data[k])));
+  newRow.push(text(data.呼應隨想卡));
+  newRow.push(new Date());
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getWeeklySheet();
+    const hit = readWeeklyRows(sheet).find(x => x.week === weekStr);
+    const targetRow = hit ? hit.row : Math.max(sheet.getLastRow(), 1) + 1;
+    sheet.getRange(targetRow, 1, 1, WEEKLY_WIDTH).setValues([newRow]);
+    Logger.log("W1：" + (hit ? "更新" : "新增") + "週記 " + weekStr + " 於第 " + targetRow + " 列");
+    return jsonOut({
+      success: true,
+      message: hit ? "✓ 已更新這一週" : "✓ 已留下這一週",
+      week: weekStr,
+      row: targetRow,
+      action: hit ? "updated" : "created"
+    });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 處理 CORS preflight 請求（OPTIONS）
@@ -108,6 +247,14 @@ function doGet(e) {
     // F4：部署健康檢查
     if (e.parameter.ping) {
       return jsonOut({ success: true, time: new Date().toISOString() });
+    }
+
+    // W1：週記
+    if (e.parameter.week) {
+      return doGetWeek(String(e.parameter.week));
+    }
+    if (e.parameter.weeksFrom && e.parameter.weeksTo) {
+      return doGetWeeks(String(e.parameter.weeksFrom), String(e.parameter.weeksTo));
     }
 
     // F1：有 from 與 to 走區間讀取；否則沿用單日邏輯
@@ -208,7 +355,12 @@ function doPost(e) {
   try {
     // 解析請求數據
     const data = JSON.parse(e.postData.contents);
-    
+
+    // W1：週記走自己的工作表；沒有 type 的一律當日誌（舊前端不受影響）
+    if (data.type === "week") {
+      return doPostWeek(data);
+    }
+
     // F0：跳過模式。分數三欄寫成空白（不是 0），活動與文字照送來的值寫入
     const skip = data.跳過 === true;
 
@@ -330,6 +482,17 @@ function testReadRange() {
   const from = Utilities.formatDate(new Date(Date.now() - 27 * 86400000), "Asia/Taipei", "yyyy-MM-dd");
   const res = doGet({ parameter: { from: from, to: to } });
   Logger.log("testReadRange " + from + "～" + to + ": " + res.getContent().slice(0, 600));
+}
+
+// W1：只讀測試（不寫入）。讀本週與最近 8 週的週記
+function testReadWeekly() {
+  const today = new Date();
+  const dow = Number(Utilities.formatDate(today, "Asia/Taipei", "u"));   // 週一=1
+  const monday = new Date(today.getTime() - (dow - 1) * 86400000);
+  const thisWeek = fmtTaipei(monday);
+  const from = fmtTaipei(new Date(monday.getTime() - 7 * 7 * 86400000));
+  Logger.log("本週 " + thisWeek + ": " + doGet({ parameter: { week: thisWeek } }).getContent());
+  Logger.log("8 週 " + from + "～" + thisWeek + ": " + doGet({ parameter: { weeksFrom: from, weeksTo: thisWeek } }).getContent().slice(0, 600));
 }
 
 function testReadToday() {

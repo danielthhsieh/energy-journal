@@ -429,25 +429,26 @@
         .weekly-weeks {
             flex: 1;
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(8, 1fr);   /* 與 WEEKLY_WEEKS 一致，JS 也會覆寫 */
         }
         .weekly-week {
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
         }
         .weekly-dots {
             display: flex;
             justify-content: center;
-            gap: 3px;
+            flex-wrap: wrap;
+            gap: 2px;
             margin-top: 6px;
             min-height: 6px;
         }
         .weekly-dots i {
             display: block;
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
             border-radius: 50%;
             box-sizing: border-box;
             background: var(--text-muted);
@@ -472,6 +473,177 @@
             line-height: 1.7;
             color: var(--text);
             font-family: 'Noto Serif TC', serif;
+        }
+
+        .weekly-dots i.week {
+            border-radius: 1px;
+            background: var(--accent);
+            opacity: 0.8;
+        }
+
+        /* ===== W1：週記 ===== */
+        .week-chips {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .week-chip {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-variant-numeric: tabular-nums;
+        }
+        .week-chip.selected {
+            color: #f0b888;
+            border-color: rgba(240,168,104,0.7);
+            background: rgba(240,168,104,0.12);
+        }
+        .card-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            margin: -12px 0 16px;
+            line-height: 1.6;
+        }
+        textarea.long { min-height: 150px; line-height: 1.7; resize: vertical; }
+        textarea.mid { min-height: 96px; line-height: 1.7; resize: vertical; }
+        textarea.short { min-height: 64px; }
+        .text-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+        }
+        .text-input:focus { background: rgba(255,255,255,0.08); border-color: var(--accent); }
+        .text-input::placeholder { color: var(--text-muted); }
+
+        /* 這週的日誌（唯讀參考，預設摺疊） */
+        .daily-peek summary {
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--accent);
+            font-family: 'Noto Serif TC', serif;
+            letter-spacing: 1px;
+            list-style: none;
+            text-align: center;
+        }
+        .daily-peek summary::-webkit-details-marker { display: none; }
+        .daily-peek summary::after { content: ' ▾'; font-size: 11px; }
+        .daily-peek[open] summary::after { content: ' ▴'; }
+        .peek-day {
+            border-top: 1px solid var(--border);
+            padding: 10px 0;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+        .peek-day:first-of-type { margin-top: 12px; }
+        .peek-meta { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .peek-text { color: var(--text); white-space: pre-wrap; }
+
+        /* 活動次數計數器 */
+        .counters {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .counter {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 8px 6px 8px 12px;
+            font-size: 14px;
+            white-space: nowrap;
+            gap: 4px;
+        }
+        .counter.on { border-color: rgba(240,168,104,0.6); }
+        .counter-ctrl { display: flex; align-items: center; gap: 4px; }
+        .counter-ctrl button {
+            width: 28px;
+            height: 28px;
+            flex: none;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .counter-val {
+            min-width: 18px;
+            text-align: center;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+        .counter-val.empty { color: var(--text-muted); font-weight: 400; }
+
+        /* 分數（輔助）：預設不填，按一下才出現滑桿 */
+        .score-row { margin-bottom: 18px; }
+        .score-row:last-child { margin-bottom: 0; }
+        .score-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        .score-toggle {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 12px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .score-row.on .score-toggle { color: #f0b888; border-color: rgba(240,168,104,0.5); }
+        .score-body { margin-top: 10px; }
+        .score-body[hidden] { display: none; }
+        .score-row .slider-value { display: inline-flex; }
+
+        .week-secondary {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .week-secondary button {
+            flex: 1;
+            padding: 11px 8px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+        .week-secondary button:hover { border-color: rgba(240,168,104,0.5); }
+        .week-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 10px;
+            min-height: 16px;
         }
 
         /* F0：跳過標記（次要選項，低對比、無強調） */
@@ -568,8 +740,81 @@
 <body>
     <div class="app">
     <div class="container">
+      <!-- 分頁零：週記（W1，預設分頁）。文字為主，分數為輔且選填 -->
+      <div class="panel" id="panelWeek">
+        <div class="header">
+            <h1 id="weekTitle">這一週</h1>
+            <p id="weekSub">這一週</p>
+            <div class="week-chips" id="weekChips"></div>
+            <div class="load-indicator" id="weekLoadIndicator"></div>
+        </div>
+
+        <div class="error" id="weekErrorMsg"></div>
+
+        <!-- 這週的日誌：有才出現，唯讀參考 -->
+        <div class="card" id="dailyPeekCard" hidden>
+            <details class="daily-peek" id="dailyPeek">
+                <summary>這週的日誌</summary>
+                <div id="dailyPeekList"></div>
+            </details>
+        </div>
+
+        <div class="card">
+            <div class="card-title">這週的心理狀態</div>
+            <div class="card-hint">情緒怎麼起伏、什麼時候比較緊、什麼時候鬆下來</div>
+            <textarea class="long" id="wMood" data-key="心理狀態變化" maxlength="1000" placeholder="這週的心，大概是什麼樣子⋯"></textarea>
+            <div class="char-count"><span data-count="wMood">0</span>/1000</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">這週做了什麼</div>
+            <div class="counters" id="weekCounters"></div>
+            <textarea class="mid" id="wDid" data-key="做了哪些事" maxlength="1000" placeholder="見了誰、去了哪、推進了什麼、放鬆了什麼⋯"></textarea>
+            <div class="char-count"><span data-count="wDid">0</span>/1000</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">感謝與反思</div>
+            <div class="text-group">
+                <div class="text-label">感謝</div>
+                <textarea class="mid" id="wThanks" data-key="感謝" maxlength="1000" placeholder="這週，想謝謝什麼？"></textarea>
+                <div class="char-count"><span data-count="wThanks">0</span>/1000</div>
+            </div>
+            <div class="text-group">
+                <div class="text-label">反思</div>
+                <textarea class="mid" id="wReflect" data-key="反思" maxlength="1000" placeholder="留給下週的自己一些觀察或想法⋯"></textarea>
+                <div class="char-count"><span data-count="wReflect">0</span>/1000</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">分數（輔助）</div>
+            <div class="card-hint">想留就留，不填也可以</div>
+            <div id="weekScores"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">連到隨想卡</div>
+            <div class="text-group">
+                <div class="text-label">這週的標題（選填，存成隨想卡時當檔名）</div>
+                <input class="text-input" id="wTitle" data-key="標題" maxlength="100" placeholder="一句話說這一週">
+            </div>
+            <div class="text-group" style="margin-bottom:0">
+                <div class="text-label">呼應的隨想卡（選填，一行一張卡片標題）</div>
+                <textarea class="short" id="wCards" data-key="呼應隨想卡" maxlength="1000" placeholder="2026-11-15 台南浪人祭的 J 與 P"></textarea>
+            </div>
+        </div>
+
+        <button class="submit-btn" id="weekSubmitBtn" onclick="submitWeek()">留下這一週</button>
+        <div class="week-secondary">
+            <button onclick="saveWeekAsCard()">存成隨想卡</button>
+            <button onclick="copyWeekMarkdown()">複製 Markdown</button>
+        </div>
+        <div class="week-note" id="weekNote"></div>
+      </div>
+
       <!-- 分頁一：日誌 -->
-      <div class="panel" id="panelJournal">
+      <div class="panel" id="panelJournal" hidden>
         <div class="header">
             <h1 id="dateStr">今天</h1>
             <p id="headerSub">晚間記錄 · 今晚也辛苦了</p>
@@ -710,7 +955,7 @@
       <div class="panel" id="panelReview" hidden>
         <div class="header">
             <h1>這幾週</h1>
-            <p>最近四週的樣子</p>
+            <p>最近八週的樣子</p>
         </div>
 
         <div class="card" id="weeklyReview" hidden>
@@ -727,14 +972,18 @@
         </div>
 
         <!-- 趨勢線畫不出來時的留白：只說這裡是什麼，不說缺了什麼 -->
-        <div class="card review-empty" id="reviewEmpty" hidden>這裡會放最近四週的趨勢</div>
+        <div class="card review-empty" id="reviewEmpty" hidden>這裡會放最近八週的趨勢</div>
       </div>
     </div>
 
     <!-- 底部選單列：跟著內容排在最下方 -->
     <nav class="tabbar" aria-label="分頁">
         <div class="tabbar-inner">
-            <button class="tab-btn active" id="tabJournal" onclick="showTab('journal')" aria-pressed="true">
+            <button class="tab-btn active" id="tabWeek" onclick="showTab('week')" aria-pressed="true">
+                <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2-2-1.5V5a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h4"/></svg>
+                <span>週記</span>
+            </button>
+            <button class="tab-btn" id="tabJournal" onclick="showTab('journal')" aria-pressed="false">
                 <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
                 <span>日誌</span>
             </button>
@@ -744,7 +993,7 @@
             </button>
             <button class="tab-btn" id="tabReview" onclick="showTab('review')" aria-pressed="false">
                 <svg viewBox="0 0 24 24"><path d="M4 18L9.5 11l4 4L20 7"/><circle cx="20" cy="7" r="1.4"/><circle cx="4" cy="18" r="1.4"/></svg>
-                <span>週回顧</span>
+                <span>回顧</span>
             </button>
         </div>
     </nav>
@@ -779,7 +1028,7 @@
             loadFailed: false    // F4：該日期載入失敗時封鎖送出，避免用預設值覆蓋既有資料
         };
         // F4
-        const EXPECTED_BACKEND_VERSION = 4;
+        const EXPECTED_BACKEND_VERSION = 5;   // W1：週記端點
         const POST_TIMEOUT_MS = 20000;
         const BACKFILL_DAYS = 7;   // F2：今天與往前 6 天
 
@@ -791,6 +1040,7 @@
             setupTextareas();
             loadRecord(state.date); // 預填充功能
             loadWeeklyReview(); // F1：與預填充並行，互不等待
+            setupWeek();        // W1：週記為預設分頁
         }
         function isToday() { return state.date === getTaiwanDate(); }
 
@@ -1053,7 +1303,8 @@
             catch (e) { return { ok: false, reason: 'bad-json', detail: `HTTP ${response.status}` }; }
             checkBackendVersion(json);
             if (!response.ok || json.success !== true) return { ok: false, reason: 'rejected', detail: json.error || `HTTP ${response.status}`, json };
-            if (json.date !== payload.date) return { ok: false, reason: 'date-mismatch', detail: `${json.date} ≠ ${payload.date}`, json };
+            const key = payload.type === 'week' ? 'week' : 'date';   // W1：週記以週一日期驗證
+            if (json[key] !== payload[key]) return { ok: false, reason: 'date-mismatch', detail: `${json[key]} ≠ ${payload[key]}`, json };
             return { ok: true, json };
         }
 
@@ -1061,7 +1312,7 @@
             switch (r.reason) {
                 case 'offline':
                 case 'network': return '連不上，這筆沒有送出去。網路恢復後再按一次就好。';
-                case 'timeout': return '二十秒沒有收到回應，這筆可能沒有寫進去。再按一次會覆蓋同一天，不會重複。';
+                case 'timeout': return '二十秒沒有收到回應，這筆可能沒有寫進去。再按一次會覆蓋同一筆，不會重複。';
                 case 'rejected': return `後端沒有接受這筆：${r.detail}`;
                 case 'date-mismatch': return '回應的日期跟送出的不一樣，這筆先不算成功。重新整理後再試一次。';
                 case 'bad-json': return '收到的回應格式不對，這筆先不算成功。';
@@ -1070,7 +1321,7 @@
         }
 
         // ===== 分頁切換 =====
-        const TABS = { journal: ['panelJournal', 'tabJournal'], backfill: ['panelBackfill', 'tabBackfill'], review: ['panelReview', 'tabReview'] };
+        const TABS = { week: ['panelWeek', 'tabWeek'], journal: ['panelJournal', 'tabJournal'], backfill: ['panelBackfill', 'tabBackfill'], review: ['panelReview', 'tabReview'] };
         function showTab(name) {
             Object.entries(TABS).forEach(([key, [panelId, tabId]]) => {
                 const on = key === name;
@@ -1083,16 +1334,16 @@
             if (name === 'review') renderWeeklyReview();   // 顯示時才量得到寬度，此時才畫
         }
 
-        // ===== F1：週回顧 =====
-        const WEEKLY_WEEKS = 4;          // 最近 4 週，含本週
-        const WEEKLY_MIN_SCORED = 2;     // 該週至少 2 天有分數才畫點
+        // ===== F1：週回顧（W1 起：8 週、合併週記分數） =====
+        const WEEKLY_WEEKS = 8;          // 最近 8 週，含本週
+        const WEEKLY_MIN_SCORED = 2;     // 沒有週記分數時：該週至少 2 天日誌分數才畫點
         const WEEKLY_MIN_WEEKS = 2;      // 至少 2 週有點才顯示區塊
-        const ECHO_MIN_AGO = 7;          // 回聲取材：7～28 天前
-        const ECHO_MAX_AGO = 28;
+        const ECHO_MIN_AGO = 7;          // 回聲取材：7～56 天前
+        const ECHO_MAX_AGO = 56;
         const WEEKLY_METRICS = [
-            { key: '壓力分數', label: '壓力' },
-            { key: '思路清晰度', label: '清晰' },
-            { key: '睡前電量', label: '電量' }
+            { key: '壓力分數', wkey: '壓力', label: '壓力' },
+            { key: '思路清晰度', wkey: '清晰', label: '清晰' },
+            { key: '睡前電量', wkey: '電量', label: '電量' }
         ];
         let weeklyData = null;   // 供 resize 重繪
 
@@ -1113,7 +1364,11 @@
             const [, m, d] = ymd.split('-').map(Number);
             return `${m}/${d}`;
         }
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
 
+        // 日誌區間與週記區間並行讀取。週記端點失敗（例如後端尚未部署 v5）時只用日誌，不讓整塊消失
         async function loadWeeklyReview() {
             const card = document.getElementById('weeklyReview');
             try {
@@ -1121,10 +1376,17 @@
                 const fromIdx = mondayIndex(todayIdx) - 7 * (WEEKLY_WEEKS - 1);
                 const from = ymdFromIndex(fromIdx);
                 const to = ymdFromIndex(todayIdx);
-                const res = await fetch(`${SCRIPT_URL}?from=${from}&to=${to}`);
-                const json = await res.json();
-                if (!json.success || !Array.isArray(json.rows)) throw new Error(json.error || '格式錯誤');
-                weeklyData = { rows: json.rows, fromIdx, todayIdx };
+                const thisMon = ymdFromIndex(mondayIndex(todayIdx));
+                const [dailyRes, weekRes] = await Promise.allSettled([
+                    fetch(`${SCRIPT_URL}?from=${from}&to=${to}`).then(r => r.json()),
+                    fetch(`${SCRIPT_URL}?weeksFrom=${from}&weeksTo=${thisMon}`).then(r => r.json())
+                ]);
+                const daily = dailyRes.status === 'fulfilled' ? dailyRes.value : null;
+                const wk = weekRes.status === 'fulfilled' ? weekRes.value : null;
+                const rows = daily && daily.success && Array.isArray(daily.rows) ? daily.rows : null;
+                const weeks = wk && wk.success && Array.isArray(wk.weeks) ? wk.weeks : null;
+                if (!rows && !weeks) throw new Error((daily && daily.error) || (wk && wk.error) || '格式錯誤');
+                weeklyData = { rows: rows || [], weekEntries: weeks || [], fromIdx, todayIdx };
                 renderWeeklyReview();
             } catch (err) {
                 console.error('週回顧載入失敗:', err);
@@ -1134,11 +1396,11 @@
             }
         }
 
-        function aggregateWeeks(rows, fromIdx) {
+        function aggregateWeeks(rows, weekEntries, fromIdx) {
             const weeks = [];
             for (let w = 0; w < WEEKLY_WEEKS; w++) {
                 const start = fromIdx + w * 7;
-                weeks.push({ start, end: start + 6, scored: [], skipped: 0, avg: {} });
+                weeks.push({ start, end: start + 6, scored: [], skipped: 0, avg: {}, entry: null });
             }
             rows.forEach(r => {
                 const idx = dayIndex(r.date);
@@ -1147,8 +1409,17 @@
                 if (r.跳過 === true) { w.skipped++; return; }
                 if (typeof r.壓力分數 === 'number') w.scored.push(r);
             });
+            weekEntries.forEach(e => {
+                const w = weeks.find(x => x.start === dayIndex(e.week));
+                if (w) w.entry = e;
+            });
             weeks.forEach(w => {
                 WEEKLY_METRICS.forEach(m => {
+                    // 週記有填這題就用週記；否則沿用日誌週平均
+                    if (w.entry && typeof w.entry[m.wkey] === 'number') {
+                        w.avg[m.key] = w.entry[m.wkey];
+                        return;
+                    }
                     if (w.scored.length >= WEEKLY_MIN_SCORED) {
                         const vals = w.scored.map(r => r[m.key]).filter(v => typeof v === 'number');
                         w.avg[m.key] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
@@ -1165,17 +1436,25 @@
             const empty = document.getElementById('reviewEmpty');
             if (!weeklyData) { card.hidden = true; empty.hidden = false; return; }
             if (document.getElementById('panelReview').hidden) return;   // 分頁未顯示，切換時再畫
-            const { rows, fromIdx, todayIdx } = weeklyData;
-            const weeks = aggregateWeeks(rows, fromIdx);
+            const { rows, weekEntries, fromIdx, todayIdx } = weeklyData;
+            const weeks = aggregateWeeks(rows, weekEntries, fromIdx);
 
-            const weeksWithPoints = weeks.filter(w => w.avg['壓力分數'] !== null).length;
-            if (weeksWithPoints < WEEKLY_MIN_WEEKS) { card.hidden = true; empty.hidden = false; return; }
+            const weeksWithPoints = weeks.filter(w => WEEKLY_METRICS.some(m => w.avg[m.key] !== null)).length;
+            if (weeksWithPoints < WEEKLY_MIN_WEEKS) {
+                card.hidden = true; empty.hidden = false;
+                return;
+            }
             empty.hidden = true;
 
-            // 週標籤與密度點（實心＝有分數的天、空心＝跳過的天；其他日子不畫）
-            document.getElementById('weeklyWeeks').innerHTML = weeks.map(w => {
-                const dots = '<i></i>'.repeat(w.scored.length) + '<i class="hollow"></i>'.repeat(w.skipped);
-                return `<div class="weekly-week">${shortMD(ymdFromIndex(w.start))}<div class="weekly-dots">${dots}</div></div>`;
+            // 週標籤與密度點（實心＝有分數的天、空心＝跳過的天、小方塊＝有週記；其他不畫）
+            const weeksEl = document.getElementById('weeklyWeeks');
+            weeksEl.style.gridTemplateColumns = `repeat(${WEEKLY_WEEKS}, 1fr)`;
+            weeksEl.innerHTML = weeks.map((w, i) => {
+                const dots = (w.entry ? '<i class="week"></i>' : '') +
+                    '<i></i>'.repeat(w.scored.length) + '<i class="hollow"></i>'.repeat(w.skipped);
+                // 8 欄放不下每個日期：隔週標一次，從最近一週往回數
+                const label = (WEEKLY_WEEKS - 1 - i) % 2 === 0 ? shortMD(ymdFromIndex(w.start)) : '&nbsp;';
+                return `<div class="weekly-week">${label}<div class="weekly-dots">${dots}</div></div>`;
             }).join('');
 
             // 三條 sparkline（先顯示卡片，才量得到寬度）
@@ -1189,7 +1468,7 @@
                 </div>`).join('');
 
             WEEKLY_METRICS.forEach(m => drawSparkline(rowsEl, m.key, weeks));
-            renderEcho(rows, todayIdx);
+            renderEcho(rows, weekEntries, todayIdx);
         }
 
         // Y 軸固定 1～10；avg 為 null 的週不畫點、線段中斷
@@ -1219,21 +1498,427 @@
             numEl.textContent = last === null ? '' : last.toFixed(1);
         }
 
-        // 回聲：7～28 天前一則反思或感恩；以日期為種子，同一天內不換
-        function renderEcho(rows, todayIdx) {
+        // 回聲：7～56 天前一則日誌的反思／感恩，或週記的心理狀態／感謝／反思；以日期為種子，同一天內不換
+        function renderEcho(rows, weekEntries, todayIdx) {
             const echo = document.getElementById('weeklyEcho');
             const candidates = [];
             rows.forEach(r => {
                 const ago = todayIdx - dayIndex(r.date);
                 if (ago < ECHO_MIN_AGO || ago > ECHO_MAX_AGO) return;
-                if (r.反思 && r.反思.trim()) candidates.push({ date: r.date, kind: '反思', text: r.反思.trim() });
-                if (r.輕量感恩 && r.輕量感恩.trim()) candidates.push({ date: r.date, kind: '感恩', text: r.輕量感恩.trim() });
+                if (r.反思 && r.反思.trim()) candidates.push({ meta: `${shortMD(r.date)} · 反思`, text: r.反思.trim() });
+                if (r.輕量感恩 && r.輕量感恩.trim()) candidates.push({ meta: `${shortMD(r.date)} · 感恩`, text: r.輕量感恩.trim() });
+            });
+            weekEntries.forEach(e => {
+                const ago = todayIdx - dayIndex(e.week);
+                if (ago < ECHO_MIN_AGO || ago > ECHO_MAX_AGO) return;
+                [['心理狀態變化', '心理狀態'], ['感謝', '感謝'], ['反思', '反思']].forEach(([k, label]) => {
+                    const t = (e[k] || '').trim();
+                    if (t) candidates.push({ meta: `${shortMD(e.week)} 那週 · ${label}`, text: t.length > 160 ? t.slice(0, 160) + '⋯' : t });
+                });
             });
             if (!candidates.length) { echo.hidden = true; return; }
             const pick = candidates[todayIdx % candidates.length];
-            document.getElementById('weeklyEchoMeta').textContent = `${shortMD(pick.date)} · ${pick.kind}`;
+            document.getElementById('weeklyEchoMeta').textContent = pick.meta;
             document.getElementById('weeklyEchoText').textContent = pick.text;
             echo.hidden = false;
+        }
+
+        // ===== W1：週記 =====
+        const WEEK_BACK = 4;   // 本週與往前 3 週
+        const WEEK_TEXT_FIELDS = ['wMood', 'wDid', 'wThanks', 'wReflect', 'wTitle', 'wCards'];   // 以 data-key 對應後端欄位
+        const WEEK_SCORES = [
+            { key: '壓力', words: v => v <= 2 ? '很放鬆' : v <= 4 ? '平穩' : v <= 6 ? '還好' : v <= 8 ? '有點緊' : '很緊繃' },
+            { key: '清晰', words: v => v <= 2 ? '很模糊' : v <= 4 ? '有點朦' : v <= 6 ? '普通' : v <= 8 ? '清晰' : '非常清晰' },
+            { key: '電量', words: v => v <= 2 ? '快沒電' : v <= 4 ? '偏低' : v <= 6 ? '一半' : v <= 8 ? '充足' : '滿電' }
+        ];
+        const WEEK_COUNTS = ['散步', '冥想', '重訓', '跑步'];
+        const PKV_VAULT = 'Personal Knowledge';
+        const PKV_INBOX = '0-Inbox/隨想靈感和筆記';
+        const DRAFT_PREFIX = 'ej-week-draft-';
+
+        const weekState = {
+            week: null,          // 週一 yyyy-MM-dd
+            scores: {},          // key → 1～10 或 null（不填）
+            counts: {},          // key → 0～7 或 null（不填）
+            loadFailed: false,
+            loading: false,      // 載入中也封鎖送出，避免空白表單覆蓋雲端那份
+            submitting: false,
+            loadSeq: 0
+        };
+
+        function thisMonday() { return ymdFromIndex(mondayIndex(dayIndex(getTaiwanDate()))); }
+        function weekSunday(mon) { return ymdFromIndex(dayIndex(mon) + 6); }
+
+        function setupWeek() {
+            // 分數列
+            document.getElementById('weekScores').innerHTML = WEEK_SCORES.map(s => `
+                <div class="score-row" data-score="${s.key}">
+                    <div class="score-head">
+                        <span>${s.key}</span>
+                        <span>
+                            <span class="slider-value" hidden><span class="word"></span><span class="num"></span></span>
+                            <button class="score-toggle" onclick="toggleWeekScore('${s.key}')">不填</button>
+                        </span>
+                    </div>
+                    <div class="score-body" hidden>
+                        <input type="range" min="1" max="10" value="5" oninput="setWeekScore('${s.key}', this.value)">
+                    </div>
+                </div>`).join('');
+            // 活動次數
+            document.getElementById('weekCounters').innerHTML = WEEK_COUNTS.map(k => `
+                <div class="counter" data-count-key="${k}">
+                    <span>${k}</span>
+                    <span class="counter-ctrl">
+                        <button aria-label="${k}少一次" onclick="stepWeekCount('${k}', -1)">−</button>
+                        <span class="counter-val"></span>
+                        <button aria-label="${k}多一次" onclick="stepWeekCount('${k}', 1)">＋</button>
+                    </span>
+                </div>`).join('');
+            // 文字欄：字數與草稿
+            WEEK_TEXT_FIELDS.forEach(id => {
+                document.getElementById(id).addEventListener('input', () => { updateWeekCount(id); saveWeekDraft(); });
+            });
+            selectWeek(thisMonday());
+        }
+
+        function renderWeekChips() {
+            const todayMon = mondayIndex(dayIndex(getTaiwanDate()));
+            const html = [];
+            for (let i = 0; i < WEEK_BACK; i++) {
+                const mon = ymdFromIndex(todayMon - 7 * i);
+                const label = i === 0 ? '本週' : i === 1 ? '上週' : `${shortMD(mon)} 那週`;
+                const sel = mon === weekState.week ? ' selected' : '';
+                html.push(`<button class="week-chip${sel}" onclick="selectWeek('${mon}')">${label}</button>`);
+            }
+            document.getElementById('weekChips').innerHTML = html.join('');
+        }
+
+        function selectWeek(mon) {
+            const todayMon = mondayIndex(dayIndex(getTaiwanDate()));
+            const idx = dayIndex(mon);
+            if (idx > todayMon || idx < todayMon - 7 * (WEEK_BACK - 1)) return;
+            weekState.week = mon;
+            const ago = (todayMon - idx) / 7;
+            document.getElementById('weekTitle').textContent = `${shortMD(mon)} – ${shortMD(weekSunday(mon))}`;
+            document.getElementById('weekSub').textContent = ago === 0 ? '這一週' : ago === 1 ? '上一週' : '那一週';
+            renderWeekChips();
+            loadWeek(mon);
+        }
+
+        function resetWeekForm() {
+            WEEK_TEXT_FIELDS.forEach(id => { document.getElementById(id).value = ''; updateWeekCount(id); });
+            WEEK_SCORES.forEach(s => setWeekScoreState(s.key, null));
+            WEEK_COUNTS.forEach(k => setWeekCountState(k, null));
+            document.getElementById('weekErrorMsg').classList.remove('show');
+            document.getElementById('weekNote').textContent = '';
+            document.getElementById('dailyPeekCard').hidden = true;
+            document.getElementById('dailyPeek').open = false;
+        }
+
+        function updateWeekCount(id) {
+            const el = document.querySelector(`[data-count="${id}"]`);
+            if (el) el.textContent = document.getElementById(id).value.length;
+        }
+
+        function setWeekScoreState(key, val) {
+            weekState.scores[key] = val;
+            const row = document.querySelector(`.score-row[data-score="${key}"]`);
+            const on = typeof val === 'number';
+            row.classList.toggle('on', on);
+            row.querySelector('.score-body').hidden = !on;
+            row.querySelector('.slider-value').hidden = !on;
+            row.querySelector('.score-toggle').textContent = on ? '不填' : '填';
+            if (on) {
+                row.querySelector('input').value = val;
+                row.querySelector('.num').textContent = val;
+                row.querySelector('.word').textContent = WEEK_SCORES.find(s => s.key === key).words(val);
+            }
+        }
+        function toggleWeekScore(key) {
+            setWeekScoreState(key, typeof weekState.scores[key] === 'number' ? null : 5);
+            saveWeekDraft();
+        }
+        function setWeekScore(key, v) {
+            setWeekScoreState(key, parseInt(v, 10));
+            saveWeekDraft();
+        }
+
+        function setWeekCountState(key, val) {
+            weekState.counts[key] = val;
+            const el = document.querySelector(`.counter[data-count-key="${key}"]`);
+            const valEl = el.querySelector('.counter-val');
+            const filled = typeof val === 'number';
+            valEl.textContent = filled ? val : '—';
+            valEl.classList.toggle('empty', !filled);
+            el.classList.toggle('on', filled && val > 0);
+        }
+        // 從「不填」按＋ → 1，按− → 0；0 再按− 回到不填
+        function stepWeekCount(key, d) {
+            const cur = weekState.counts[key];
+            let next;
+            if (typeof cur !== 'number') next = d > 0 ? 1 : 0;
+            else if (cur === 0 && d < 0) next = null;
+            else next = Math.min(7, Math.max(0, cur + d));
+            setWeekCountState(key, next);
+            saveWeekDraft();
+        }
+
+        // 表單 → 週記資料物件（後端欄位名）
+        function collectWeek() {
+            const data = { week: weekState.week };
+            WEEK_TEXT_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                data[el.dataset.key] = el.value;
+            });
+            WEEK_SCORES.forEach(s => { data[s.key] = typeof weekState.scores[s.key] === 'number' ? weekState.scores[s.key] : null; });
+            WEEK_COUNTS.forEach(k => { data[k] = typeof weekState.counts[k] === 'number' ? weekState.counts[k] : null; });
+            return data;
+        }
+        function fillWeek(data) {
+            WEEK_TEXT_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                el.value = data[el.dataset.key] || '';
+                updateWeekCount(id);
+            });
+            WEEK_SCORES.forEach(s => setWeekScoreState(s.key, typeof data[s.key] === 'number' ? data[s.key] : null));
+            WEEK_COUNTS.forEach(k => setWeekCountState(k, typeof data[k] === 'number' ? data[k] : null));
+        }
+        function weekHasContent(d) {
+            return WEEK_TEXT_FIELDS.some(id => (d[document.getElementById(id).dataset.key] || '').trim()) ||
+                WEEK_SCORES.some(s => typeof d[s.key] === 'number') ||
+                WEEK_COUNTS.some(k => typeof d[k] === 'number');
+        }
+
+        // 草稿：寫長文時手機分頁被回收也不會不見。只存在這台裝置，送出成功後清掉
+        function saveWeekDraft() {
+            if (!weekState.week) return;
+            try {
+                localStorage.setItem(DRAFT_PREFIX + weekState.week, JSON.stringify({ savedAt: Date.now(), data: collectWeek() }));
+            } catch (e) { /* 無痕模式等情況存不了，就不存 */ }
+        }
+        function readWeekDraft(mon) {
+            try { return JSON.parse(localStorage.getItem(DRAFT_PREFIX + mon) || 'null'); } catch (e) { return null; }
+        }
+        function clearWeekDraft(mon) {
+            try { localStorage.removeItem(DRAFT_PREFIX + mon); } catch (e) { /* 略過 */ }
+        }
+
+        async function loadWeek(mon) {
+            const seq = ++weekState.loadSeq;
+            const ind = document.getElementById('weekLoadIndicator');
+            resetWeekForm();
+            weekState.loading = true;
+            weekState.loadFailed = false;
+            updateWeekBtn();
+            ind.classList.remove('done', 'failed');
+            ind.textContent = '📂 載入中...';
+            // 這週的日誌（參考用，失敗就不顯示，不影響週記）
+            loadDailyPeek(mon, seq);
+            try {
+                const res = await fetch(`${SCRIPT_URL}?week=${mon}`);
+                const json = await res.json();
+                if (seq !== weekState.loadSeq) return;   // 已切到別週
+                if (!json.success) throw new Error(json.error || '後端回傳失敗');
+                checkBackendVersion(json);
+                weekState.loading = false;
+                setWeekLoadFailed(false);
+
+                const server = json.found ? json.data : null;
+                const draft = readWeekDraft(mon);
+                const serverAt = server && server.更新時間 ? Date.parse(server.更新時間) : 0;
+                if (draft && draft.data && weekHasContent(draft.data) && draft.savedAt > serverAt) {
+                    fillWeek(draft.data);
+                    ind.textContent = '帶回這台裝置上的草稿';
+                } else {
+                    if (draft) clearWeekDraft(mon);
+                    if (server) { fillWeek(server); ind.textContent = '✓ 已載入這週的週記'; }
+                    else ind.textContent = '準備好了 ✨';
+                }
+                ind.classList.add('done');
+            } catch (err) {
+                if (seq !== weekState.loadSeq) return;
+                console.error('週記載入失敗:', err);
+                // 載入失敗仍帶回草稿讓人看得到，但封鎖送出，避免覆蓋雲端那份
+                const draft = readWeekDraft(mon);
+                if (draft && draft.data) fillWeek(draft.data);
+                weekState.loading = false;
+                setWeekLoadFailed(true);
+            }
+        }
+
+        function updateWeekBtn() {
+            document.getElementById('weekSubmitBtn').disabled =
+                weekState.loading || weekState.loadFailed || weekState.submitting;
+        }
+        function setWeekLoadFailed(failed) {
+            weekState.loadFailed = failed;
+            updateWeekBtn();
+            const ind = document.getElementById('weekLoadIndicator');
+            ind.classList.toggle('failed', failed);
+            if (failed) {
+                ind.innerHTML = '載入失敗 · <span class="retry" onclick="loadWeek(weekState.week)">重試</span>';
+                ind.classList.add('done');
+            }
+        }
+
+        async function loadDailyPeek(mon, seq) {
+            const card = document.getElementById('dailyPeekCard');
+            try {
+                const res = await fetch(`${SCRIPT_URL}?from=${mon}&to=${weekSunday(mon)}`);
+                const json = await res.json();
+                if (seq !== weekState.loadSeq) return;
+                if (!json.success || !Array.isArray(json.rows) || !json.rows.length) { card.hidden = true; return; }
+                const dows = ['日', '一', '二', '三', '四', '五', '六'];
+                const acts = ['散步', '冥想', '重訓', '跑步'];
+                document.getElementById('dailyPeekList').innerHTML = json.rows
+                    .slice().sort((a, b) => (a.date < b.date ? -1 : 1))
+                    .map(r => {
+                        const dow = dows[new Date(dayIndex(r.date) * 86400000).getUTCDay()];
+                        const scores = r.跳過 ? '留了記號' :
+                            [['壓力', r.壓力分數], ['清晰', r.思路清晰度], ['電量', r.睡前電量]]
+                                .filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k} ${v}`).join('　');
+                        const did = acts.filter(a => r[a]).join('、');
+                        const texts = [r.輕量感恩 && `謝謝｜${r.輕量感恩}`, r.反思 && `反思｜${r.反思}`].filter(Boolean);
+                        return `<div class="peek-day">
+                            <div class="peek-meta">週${dow} ${shortMD(r.date)} · ${escapeHtml(scores)}${did ? ' · ' + escapeHtml(did) : ''}</div>
+                            ${texts.map(t => `<div class="peek-text">${escapeHtml(t)}</div>`).join('')}
+                        </div>`;
+                    }).join('');
+                card.hidden = false;
+            } catch (e) {
+                if (seq === weekState.loadSeq) card.hidden = true;
+            }
+        }
+
+        function submitWeek() {
+            if (weekState.submitting || weekState.loadFailed || weekState.loading) return;
+            const data = collectWeek();
+            const btn = document.getElementById('weekSubmitBtn');
+            document.getElementById('weekErrorMsg').classList.remove('show');
+            if (!weekHasContent(data)) {
+                showWeekError('這頁目前是空白的，寫一句話就可以送出。');
+                return;
+            }
+            weekState.submitting = true;
+            btn.disabled = true;
+            btn.textContent = '正在記錄⋯';
+            const sentWeek = data.week;
+            postRecord(Object.assign({ type: 'week' }, data)).then(r => {
+                weekState.submitting = false;
+                updateWeekBtn();
+                btn.textContent = '留下這一週';
+                if (!r.ok) { showWeekError(errorMessageFor(r)); return; }
+                clearWeekDraft(sentWeek);
+                if (sentWeek === weekState.week) {
+                    const ind = document.getElementById('weekLoadIndicator');
+                    ind.textContent = '✓ 這週的週記在雲端了';
+                    ind.classList.add('done');
+                }
+                showSuccess('這一週留下了', '謝謝你停下來<br>看看這一週');
+                loadWeeklyReview();
+            });
+        }
+
+        function showWeekError(msg) {
+            const el = document.getElementById('weekErrorMsg');
+            el.textContent = msg;
+            el.classList.add('show');
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+
+        // ===== W1：週記 → L0 隨想卡 =====
+        // 檔名不能有 / \ : * ? " < > | # ^ [ ]（Obsidian 會當成路徑或連結語法）
+        function safeFileName(s) {
+            return s.replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        function weekCardTitle(data) {
+            const today = getTaiwanDate();
+            const range = `${data.week.slice(5)}～${weekSunday(data.week).slice(5)}`;
+            const t = (data.標題 || '').trim();
+            return safeFileName(`${today} ${t ? t : '週記'}（${range}）`);
+        }
+        function buildWeekMarkdown(data) {
+            const title = weekCardTitle(data);
+            const cards = (data.呼應隨想卡 || '').split('\n')
+                .map(s => s.trim().replace(/^\[\[|\]\]$/g, '')).filter(Boolean);
+            const quote = text => text.trim().split('\n').map(l => l.trim() ? `> ${l}` : '>').join('\n');
+            const sections = [
+                ['這週的心理狀態', data.心理狀態變化],
+                ['這週做了什麼', data.做了哪些事],
+                ['感謝', data.感謝],
+                ['反思', data.反思]
+            ].filter(([, v]) => v && v.trim());
+
+            const lines = [
+                '---',
+                `title: ${JSON.stringify(title)}`,
+                `date: ${getTaiwanDate()}`,
+                'type: fleeting',
+                'status: inbox',
+                'tags:',
+                '  - 週回顧',
+                '  - 能量日誌',
+                cards.length ? 'related:' : 'related: []',
+                ...cards.map(c => `  - ${JSON.stringify('[[' + c + ']]')}`),
+                `source: 能量日誌週記（${data.week}～${weekSunday(data.week)}）`,
+                '---',
+                '',
+                `# ${title}`,
+                '',
+                '> [!note] 原始週記全文（raw 層，未經改寫）'
+            ];
+            sections.forEach(([label, v], i) => {
+                lines.push(`> **${label}**`, '>', quote(v));
+                if (i < sections.length - 1) lines.push('>');
+            });
+            if (!sections.length) lines.push('> （這週只留了數字）');
+
+            const hasScore = WEEK_SCORES.some(s => typeof data[s.key] === 'number');
+            const hasCount = WEEK_COUNTS.some(k => typeof data[k] === 'number');
+            if (hasScore || hasCount) {
+                const cell = (v, unit) => typeof v === 'number' ? `${v}${unit}` : '—';
+                lines.push('', '## 數字（輔助）', '',
+                    '| 壓力 | 清晰 | 電量 | 散步 | 冥想 | 重訓 | 跑步 |',
+                    '|---|---|---|---|---|---|---|',
+                    '| ' + [...WEEK_SCORES.map(s => cell(data[s.key], '')), ...WEEK_COUNTS.map(k => cell(data[k], ' 次'))].join(' | ') + ' |');
+            }
+            if (cards.length) {
+                lines.push('', '## 呼應的隨想卡', '', ...cards.map(c => `- [[${c}]]`));
+            }
+            return { title, markdown: lines.join('\n') + '\n' };
+        }
+
+        function saveWeekAsCard() {
+            const data = collectWeek();
+            if (!weekHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再存成隨想卡。'); return; }
+            const { title, markdown } = buildWeekMarkdown(data);
+            // obsidian:// 由本機 Obsidian App 接手，內容不經過任何伺服器
+            const uri = 'obsidian://new?vault=' + encodeURIComponent(PKV_VAULT) +
+                '&file=' + encodeURIComponent(`${PKV_INBOX}/${title}`) +
+                '&content=' + encodeURIComponent(markdown);
+            document.getElementById('weekNote').textContent = '已交給 Obsidian；沒有反應的話，用「複製 Markdown」貼進去';
+            window.location.href = uri;
+        }
+
+        async function copyWeekMarkdown() {
+            const data = collectWeek();
+            if (!weekHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再複製。'); return; }
+            const { markdown } = buildWeekMarkdown(data);
+            const note = document.getElementById('weekNote');
+            try {
+                await navigator.clipboard.writeText(markdown);
+                note.textContent = '✓ 已複製，貼到 PKV 的 0-Inbox／隨想靈感和筆記';
+            } catch (e) {
+                // 舊瀏覽器或非 https：退回 execCommand
+                const ta = document.createElement('textarea');
+                ta.value = markdown;
+                ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                note.textContent = ok ? '✓ 已複製，貼到 PKV 的 0-Inbox／隨想靈感和筆記' : '這個瀏覽器不讓網頁複製，換「存成隨想卡」試試';
+            }
         }
 
         let weeklyResizeTimer = null;
