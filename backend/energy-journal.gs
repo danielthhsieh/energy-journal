@@ -5,7 +5,7 @@ const SHEET_NAME = "能量日誌";
 
 // F4：後端版本。所有 JSON 回應都帶 version，前端與 curl ?ping=1 可據此確認部署已生效。
 // 每次改後端且需要部署時 +1。
-const BACKEND_VERSION = 5;   // 5：W1 週記（工作表「週記」、?week=、?weeksFrom=&weeksTo=、POST type:"week"）
+const BACKEND_VERSION = 6;   // 5：W1 週記；6：週記帶每天的分數、活動與單日筆記（寫回「能量日誌」B～D、E～H、J），區間讀取納入只有活動或文字的日子
 
 // F0：跳過標記欄位（K 欄）。一列資料共 11 欄：A 日期 … J 反思，K 跳過
 const COL_SKIP = 11;
@@ -136,42 +136,124 @@ function doGetWeeks(fromStr, toStr) {
   return jsonOut({ success: true, weeksFrom: fromStr, weeksTo: toStr, weeks: weeks });
 }
 
-// POST { type: "week", week, 標題, 壓力…, 散步…, 心理狀態變化…, 呼應隨想卡 }
-// 所有內容欄位都選填；分數 1～10 或 null（寫空白），次數 0～7 或 null。
+// POST { type: "week", week, 標題, 壓力…, 心理狀態變化…, 呼應隨想卡, days: [{ date, 壓力分數…, 散步…, 反思 }] }
+// 所有內容欄位都選填；分數 1～10 或 null（寫空白）。
+// days 只放有改動的日子，寫回「能量日誌」（見 writeWeekDays）；F～I 次數由後端從日誌計算，不吃前端送的值。
 function doPostWeek(data) {
   const d = parseTaipeiDate(data.week);
   if (!d || !isMonday(d)) return jsonOut({ success: false, error: "week 必須是週一的 YYYY-MM-DD" });
   const weekStr = fmtTaipei(d);
 
   const score = v => (typeof v === "number" && v >= 1 && v <= 10 ? Math.round(v) : "");
-  const count = v => (typeof v === "number" && v >= 0 && v <= 7 ? Math.round(v) : "");
   const text = v => (typeof v === "string" ? v.slice(0, WEEKLY_TEXT_MAX) : "");
 
   const newRow = [d, text(data.標題).slice(0, 100)];
   WEEKLY_SCORE_KEYS.forEach(k => newRow.push(score(data[k])));
-  WEEKLY_COUNT_KEYS.forEach(k => newRow.push(count(data[k])));
+  WEEKLY_COUNT_KEYS.forEach(() => newRow.push(""));   // 稍後以日誌計算的快照填入
   WEEKLY_TEXT_KEYS.forEach(k => newRow.push(text(data[k])));
   newRow.push(text(data.呼應隨想卡));
   newRow.push(new Date());
 
+  // v6：每天的活動與單日筆記。先驗證全部，有一筆不合就整包拒絕，什麼都不寫
+  const days = Array.isArray(data.days) ? data.days : [];
+  const weekDates = [];
+  for (let i = 0; i < 7; i++) weekDates.push(fmtTaipei(new Date(d.getTime() + i * 86400000)));
+  for (let i = 0; i < days.length; i++) {
+    if (weekDates.indexOf(days[i] && days[i].date) < 0) {
+      return jsonOut({ success: false, error: "days 的日期必須在這一週內：" + (days[i] && days[i].date) });
+    }
+  }
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    const daysWritten = writeWeekDays(days);
+    // 週記的 F～I 存「送出當下」從日誌算出的次數快照，方便只讀週記工作表的人
+    const counts = countWeekActivities(weekDates);
+    WEEKLY_COUNT_KEYS.forEach((k, i) => { newRow[5 + i] = counts[k]; });
+
     const sheet = getWeeklySheet();
     const hit = readWeeklyRows(sheet).find(x => x.week === weekStr);
     const targetRow = hit ? hit.row : Math.max(sheet.getLastRow(), 1) + 1;
     sheet.getRange(targetRow, 1, 1, WEEKLY_WIDTH).setValues([newRow]);
-    Logger.log("W1：" + (hit ? "更新" : "新增") + "週記 " + weekStr + " 於第 " + targetRow + " 列");
+    Logger.log("W1：" + (hit ? "更新" : "新增") + "週記 " + weekStr + " 於第 " + targetRow + " 列；寫入 " + daysWritten + " 天");
     return jsonOut({
       success: true,
       message: hit ? "✓ 已更新這一週" : "✓ 已留下這一週",
       week: weekStr,
       row: targetRow,
-      action: hit ? "updated" : "created"
+      action: hit ? "updated" : "created",
+      daysWritten: daysWritten
     });
   } finally {
     lock.releaseLock();
   }
+}
+
+// v6：把週記矩陣的每一天寫回「能量日誌」。只動 B～D（分數）、E～H（活動）、J（反思）；
+// 感恩 I 一律不碰。分數：1～10 寫入，null 寫空白（可只填其中幾題）；該天有任一分數時跳過 K 改為 FALSE。
+// 送來的欄位才寫，沒送的欄位不動。該日期沒有列時，有內容才新增一列。
+const DAY_ACT_KEYS = ["散步", "冥想", "重訓", "跑步"];   // E～H
+const DAY_SCORE_KEYS = ["壓力分數", "思路清晰度", "睡前電量"];   // B～D
+const DAY_NOTE_MAX = 1000;
+
+function writeWeekDays(days) {
+  if (!days.length) return 0;
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = ss.getSheetByName(SHEET_NAME);
+  const lastRow = sheet.getLastRow();
+  const rowOf = {};
+  if (lastRow > 1) {
+    const dates = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < dates.length; i++) {
+      if (dates[i][0] instanceof Date) rowOf[fmtTaipei(dates[i][0])] = i + 2;
+    }
+  }
+  let appendAt = lastRow + 1;
+  let written = 0;
+  const scoreOf = v => (typeof v === "number" && v >= 1 && v <= 10 ? Math.round(v) : "");
+  days.forEach(day => {
+    const acts = DAY_ACT_KEYS.map(k => day[k] === true);
+    const hasNote = typeof day.反思 === "string";
+    const note = hasNote ? day.反思.slice(0, DAY_NOTE_MAX) : null;
+    const hasScores = DAY_SCORE_KEYS.some(k => Object.prototype.hasOwnProperty.call(day, k));
+    const scores = DAY_SCORE_KEYS.map(k => scoreOf(day[k]));
+    const anyScore = scores.some(v => v !== "");
+    let row = rowOf[day.date];
+    if (!row) {
+      if (!acts.some(Boolean) && !(note && note.trim()) && !anyScore) return;   // 空的一天不新增列
+      row = appendAt++;
+      sheet.getRange(row, 1, 1, ROW_WIDTH).setValues([[
+        new Date(day.date + "T00:00:00+08:00"), scores[0], scores[1], scores[2],
+        acts[0], acts[1], acts[2], acts[3], "", note || "", false
+      ]]);
+      rowOf[day.date] = row;
+    } else {
+      if (hasScores) {
+        sheet.getRange(row, 2, 1, 3).setValues([scores]);
+        if (anyScore) sheet.getRange(row, COL_SKIP).setValue(false);   // 有分數就不再是「跳過」
+      }
+      sheet.getRange(row, 5, 1, 4).setValues([acts]);
+      if (hasNote) sheet.getRange(row, 10).setValue(note);
+    }
+    written++;
+  });
+  return written;
+}
+
+// 從「能量日誌」數這一週每種活動有幾天
+function countWeekActivities(weekDates) {
+  const counts = {};
+  DAY_ACT_KEYS.forEach(k => { counts[k] = 0; });
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return counts;
+  const values = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+  values.forEach(r => {
+    if (!(r[0] instanceof Date) || weekDates.indexOf(fmtTaipei(r[0])) < 0) return;
+    DAY_ACT_KEYS.forEach((k, i) => { if (r[4 + i] === true) counts[k]++; });
+  });
+  return counts;
 }
 
 // 處理 CORS preflight 請求（OPTIONS）
@@ -182,7 +264,7 @@ function doOptions(e) {
 
 // ===== F1：區間讀取 =====
 // GET ?from=YYYY-MM-DD&to=YYYY-MM-DD
-// 只回傳「有資料」的列：B/C/D 任一為數字，或 K 為 TRUE。預填的空列（活動全 FALSE、無文字）不回傳。
+// 只回傳「有資料」的列：B/C/D 任一為數字、K 為 TRUE、任一活動為 TRUE，或感恩／反思有字。預填的空列（活動全 FALSE、無文字）不回傳。
 const RANGE_MAX_DAYS = 60;
 
 function doGetRange(fromStr, toStr) {
@@ -212,7 +294,10 @@ function doGetRange(fromStr, toStr) {
 
       const isSkip = r[COL_SKIP - 1] === true;
       const hasScore = [r[1], r[2], r[3]].some(v => typeof v === "number");
-      if (!isSkip && !hasScore) continue;   // 預填空列
+      // v6：只有活動或文字的日子也算有資料（週記的每日矩陣會寫出這種列）
+      const hasAct = [r[4], r[5], r[6], r[7]].some(v => v === true);
+      const hasText = [r[8], r[9]].some(v => typeof v === "string" && v.trim() !== "");
+      if (!isSkip && !hasScore && !hasAct && !hasText) continue;   // 預填空列
 
       rows.push({
         date: ds,

@@ -531,70 +531,110 @@
         .text-input:focus { background: rgba(255,255,255,0.08); border-color: var(--accent); }
         .text-input::placeholder { color: var(--text-muted); }
 
-        /* 這週的日誌（唯讀參考，預設摺疊） */
-        .daily-peek summary {
+        /* 每日矩陣：列＝一週七天 */
+        .matrix { display: flex; flex-direction: column; }
+        .mx-row {
+            display: grid;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 0;
+        }
+        .mx-act { grid-template-columns: 52px repeat(4, 1fr) 36px; }
+        .mx-score { grid-template-columns: 52px repeat(3, 1fr); }
+        .mx-head span {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            letter-spacing: 1px;
+        }
+        .mx-day { border-top: 1px solid var(--border); }
+        .mx-score:not(.mx-head) { border-top: 1px solid var(--border); }
+        .mx-label {
+            font-size: 13px;
+            line-height: 1.25;
+            display: flex;
+            flex-direction: column;
+        }
+        .mx-label small { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .mx-cell {
+            justify-self: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
             cursor: pointer;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+        .mx-cell.on {
+            background: rgba(240,168,104,0.25);
+            border-color: rgba(240,168,104,0.9);
+        }
+        .mx-cell.on::after {
+            content: '';
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 12px; height: 12px;
+            margin: -6px 0 0 -6px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+        .mx-note {
+            justify-self: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .mx-note.has { color: var(--accent); border-color: rgba(240,168,104,0.4); }
+        .mx-day.open .mx-note { color: #f0b888; background: rgba(240,168,104,0.12); }
+        .future .mx-label, .future .mx-cell, .future .mx-note, .future .mx-select { opacity: 0.3; cursor: default; }
+        .mx-preview {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: -2px 0 6px 56px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+        .mx-preview[hidden], .mx-detail[hidden] { display: none; }
+        .mx-detail { padding: 2px 0 10px; }
+        .mx-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; line-height: 1.6; }
+        .mx-select {
+            justify-self: center;
+            width: 100%;
+            max-width: 72px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-muted);
+            font-size: 15px;
+            font-family: inherit;
+            text-align: center;
+            text-align-last: center;
+            -webkit-appearance: none;
+            appearance: none;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+        .mx-select.on { color: var(--accent); font-weight: 700; border-color: rgba(240,168,104,0.6); }
+        .mx-select option { color: #222; }
+        .mx-subtitle {
+            margin: 22px 0 6px;
             font-size: 14px;
             color: var(--accent);
             font-family: 'Noto Serif TC', serif;
             letter-spacing: 1px;
-            list-style: none;
             text-align: center;
         }
-        .daily-peek summary::-webkit-details-marker { display: none; }
-        .daily-peek summary::after { content: ' ▾'; font-size: 11px; }
-        .daily-peek[open] summary::after { content: ' ▴'; }
-        .peek-day {
-            border-top: 1px solid var(--border);
-            padding: 10px 0;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-        .peek-day:first-of-type { margin-top: 12px; }
-        .peek-meta { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-        .peek-text { color: var(--text); white-space: pre-wrap; }
-
-        /* 活動次數計數器 */
-        .counters {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 18px;
-        }
-        .counter {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 8px 6px 8px 12px;
-            font-size: 14px;
-            white-space: nowrap;
-            gap: 4px;
-        }
-        .counter.on { border-color: rgba(240,168,104,0.6); }
-        .counter-ctrl { display: flex; align-items: center; gap: 4px; }
-        .counter-ctrl button {
-            width: 28px;
-            height: 28px;
-            flex: none;
-            border-radius: 50%;
-            border: 1px solid var(--border);
-            background: transparent;
-            color: var(--text);
-            font-size: 16px;
-            line-height: 1;
-            cursor: pointer;
-        }
-        .counter-val {
-            min-width: 18px;
-            text-align: center;
-            font-weight: 700;
-            color: var(--accent);
-            font-variant-numeric: tabular-nums;
-        }
-        .counter-val.empty { color: var(--text-muted); font-weight: 400; }
+        .mx-subtitle span { display: block; font-size: 12px; color: var(--text-muted); font-family: inherit; letter-spacing: 0; margin-top: 2px; }
 
         /* 分數（輔助）：預設不填，按一下才出現滑桿 */
         .score-row { margin-bottom: 18px; }
@@ -751,14 +791,6 @@
 
         <div class="error" id="weekErrorMsg"></div>
 
-        <!-- 這週的日誌：有才出現，唯讀參考 -->
-        <div class="card" id="dailyPeekCard" hidden>
-            <details class="daily-peek" id="dailyPeek">
-                <summary>這週的日誌</summary>
-                <div id="dailyPeekList"></div>
-            </details>
-        </div>
-
         <div class="card">
             <div class="card-title">這週的心理狀態</div>
             <div class="card-hint">情緒怎麼起伏、什麼時候比較緊、什麼時候鬆下來</div>
@@ -766,9 +798,17 @@
             <div class="char-count"><span data-count="wMood">0</span>/1000</div>
         </div>
 
+        <!-- 每一天：活動矩陣（含單日筆記）＋分數矩陣，寫回「能量日誌」那一天 -->
+        <div class="card">
+            <div class="card-title">這週的每一天</div>
+            <div class="card-hint">點一下格子記下那天做了什麼；✎ 留這天的一兩句話</div>
+            <div class="matrix" id="dayActMatrix"></div>
+            <div class="mx-subtitle">每天的分數 <span>想填哪天就填哪天</span></div>
+            <div class="matrix" id="dayScoreMatrix"></div>
+        </div>
+
         <div class="card">
             <div class="card-title">這週做了什麼</div>
-            <div class="counters" id="weekCounters"></div>
             <textarea class="mid" id="wDid" data-key="做了哪些事" maxlength="1000" placeholder="見了誰、去了哪、推進了什麼、放鬆了什麼⋯"></textarea>
             <div class="char-count"><span data-count="wDid">0</span>/1000</div>
         </div>
@@ -788,8 +828,8 @@
         </div>
 
         <div class="card">
-            <div class="card-title">分數（輔助）</div>
-            <div class="card-hint">想留就留，不填也可以</div>
+            <div class="card-title">整週的分數（輔助）</div>
+            <div class="card-hint">這週整體大概的樣子，不填也可以</div>
             <div id="weekScores"></div>
         </div>
 
@@ -933,8 +973,8 @@
 
             <div class="text-group">
                 <div class="text-label">反思</div>
-                <textarea id="reflection" placeholder="任何想留下的觀察或想法⋯" maxlength="100"></textarea>
-                <div class="char-count"><span id="reflectionCount">0</span>/100</div>
+                <textarea id="reflection" placeholder="任何想留下的觀察或想法⋯" maxlength="300"></textarea>
+                <div class="char-count"><span id="reflectionCount">0</span>/300</div>
             </div>
         </div>
 
@@ -1028,7 +1068,7 @@
             loadFailed: false    // F4：該日期載入失敗時封鎖送出，避免用預設值覆蓋既有資料
         };
         // F4
-        const EXPECTED_BACKEND_VERSION = 5;   // W1：週記端點
+        const EXPECTED_BACKEND_VERSION = 6;   // W1：週記帶每天的分數、活動與筆記
         const POST_TIMEOUT_MS = 20000;
         const BACKFILL_DAYS = 7;   // F2：今天與往前 6 天
 
@@ -1140,7 +1180,7 @@
             textareas.forEach(name => {
                 const ta = document.getElementById(name);
                 ta.addEventListener('input', (e) => {
-                    state[name] = e.target.value.slice(0, 100);
+                    state[name] = e.target.value.slice(0, ta.maxLength);   // 反思 300（與週記的單日筆記共用）、感恩 100
                     document.getElementById(name + 'Count').textContent = state[name].length;
                 });
             });
@@ -1531,7 +1571,14 @@
             { key: '清晰', words: v => v <= 2 ? '很模糊' : v <= 4 ? '有點朦' : v <= 6 ? '普通' : v <= 8 ? '清晰' : '非常清晰' },
             { key: '電量', words: v => v <= 2 ? '快沒電' : v <= 4 ? '偏低' : v <= 6 ? '一半' : v <= 8 ? '充足' : '滿電' }
         ];
-        const WEEK_COUNTS = ['散步', '冥想', '重訓', '跑步'];
+        const DAY_ACTS = ['散步', '冥想', '重訓', '跑步'];   // 每日矩陣的欄，寫回「能量日誌」E～H
+        const DAY_SCORES = [                                   // 每日分數，寫回「能量日誌」B～D；可只填其中幾天、幾題
+            { key: '壓力分數', label: '壓力' },
+            { key: '思路清晰度', label: '清晰' },
+            { key: '睡前電量', label: '電量' }
+        ];
+        const DAY_NOTE_MAX = 300;                              // 單日筆記寫回「能量日誌」J（反思），與日誌分頁共用
+        const DOWS = ['日', '一', '二', '三', '四', '五', '六'];
         const PKV_VAULT = 'Personal Knowledge';
         const PKV_INBOX = '0-Inbox/隨想靈感和筆記';
         const DRAFT_PREFIX = 'ej-week-draft-';
@@ -1539,7 +1586,9 @@
         const weekState = {
             week: null,          // 週一 yyyy-MM-dd
             scores: {},          // key → 1～10 或 null（不填）
-            counts: {},          // key → 0～7 或 null（不填）
+            days: {},            // ymd → { 壓力分數, 思路清晰度, 睡前電量, 散步, 冥想, 重訓, 跑步, 反思 }（可編輯）
+            dayInfo: {},         // ymd → { 輕量感恩, 跳過 }（唯讀參考）
+            daysOrig: {},        // 載入時的雲端值，用來判斷哪幾天有改、只送改過的
             loadFailed: false,
             loading: false,      // 載入中也封鎖送出，避免空白表單覆蓋雲端那份
             submitting: false,
@@ -1548,6 +1597,23 @@
 
         function thisMonday() { return ymdFromIndex(mondayIndex(dayIndex(getTaiwanDate()))); }
         function weekSunday(mon) { return ymdFromIndex(dayIndex(mon) + 6); }
+        function weekDates(mon) { return [0, 1, 2, 3, 4, 5, 6].map(i => ymdFromIndex(dayIndex(mon) + i)); }
+        function isFutureDay(ymd) { return dayIndex(ymd) > dayIndex(getTaiwanDate()); }
+        function emptyDay() { return { 壓力分數: null, 思路清晰度: null, 睡前電量: null, 散步: false, 冥想: false, 重訓: false, 跑步: false, 反思: '' }; }
+        function numOrNull(v) { return typeof v === 'number' && v >= 1 && v <= 10 ? v : null; }
+        function sameDay(a, b) {
+            return DAY_ACTS.every(k => !!a[k] === !!b[k]) && (a.反思 || '') === (b.反思 || '') &&
+                DAY_SCORES.every(s => numOrNull(a[s.key]) === numOrNull(b[s.key]));
+        }
+        function dayFrom(src) {
+            const day = emptyDay();
+            DAY_SCORES.forEach(s => { day[s.key] = numOrNull(src[s.key]); });
+            DAY_ACTS.forEach(k => { day[k] = src[k] === true; });
+            day.反思 = typeof src.反思 === 'string' ? src.反思.slice(0, DAY_NOTE_MAX) : '';
+            return day;
+        }
+        function dowOf(d) { return DOWS[new Date(dayIndex(d) * 86400000).getUTCDay()]; }
+        function dayLabel(d) { return `週${dowOf(d)}<small>${d === getTaiwanDate() ? '今天' : shortMD(d)}</small>`; }
 
         function setupWeek() {
             // 分數列
@@ -1563,16 +1629,6 @@
                     <div class="score-body" hidden>
                         <input type="range" min="1" max="10" value="5" oninput="setWeekScore('${s.key}', this.value)">
                     </div>
-                </div>`).join('');
-            // 活動次數
-            document.getElementById('weekCounters').innerHTML = WEEK_COUNTS.map(k => `
-                <div class="counter" data-count-key="${k}">
-                    <span>${k}</span>
-                    <span class="counter-ctrl">
-                        <button aria-label="${k}少一次" onclick="stepWeekCount('${k}', -1)">−</button>
-                        <span class="counter-val"></span>
-                        <button aria-label="${k}多一次" onclick="stepWeekCount('${k}', 1)">＋</button>
-                    </span>
                 </div>`).join('');
             // 文字欄：字數與草稿
             WEEK_TEXT_FIELDS.forEach(id => {
@@ -1608,11 +1664,11 @@
         function resetWeekForm() {
             WEEK_TEXT_FIELDS.forEach(id => { document.getElementById(id).value = ''; updateWeekCount(id); });
             WEEK_SCORES.forEach(s => setWeekScoreState(s.key, null));
-            WEEK_COUNTS.forEach(k => setWeekCountState(k, null));
+            weekState.days = {}; weekState.dayInfo = {}; weekState.daysOrig = {};
+            weekDates(weekState.week).forEach(d => { weekState.days[d] = emptyDay(); weekState.daysOrig[d] = emptyDay(); });
+            renderDayMatrix();
             document.getElementById('weekErrorMsg').classList.remove('show');
             document.getElementById('weekNote').textContent = '';
-            document.getElementById('dailyPeekCard').hidden = true;
-            document.getElementById('dailyPeek').open = false;
         }
 
         function updateWeekCount(id) {
@@ -1643,27 +1699,92 @@
             saveWeekDraft();
         }
 
-        function setWeekCountState(key, val) {
-            weekState.counts[key] = val;
-            const el = document.querySelector(`.counter[data-count-key="${key}"]`);
-            const valEl = el.querySelector('.counter-val');
-            const filled = typeof val === 'number';
-            valEl.textContent = filled ? val : '—';
-            valEl.classList.toggle('empty', !filled);
-            el.classList.toggle('on', filled && val > 0);
+        // ===== W1：每日矩陣（列＝一週七天）。活動矩陣含單日筆記；分數矩陣每格可「—」或 1～10 =====
+        function renderDayMatrix() {
+            const actEl = document.getElementById('dayActMatrix');
+            const scoreEl = document.getElementById('dayScoreMatrix');
+            if (!weekState.week) { actEl.innerHTML = ''; scoreEl.innerHTML = ''; return; }
+            const dates = weekDates(weekState.week);
+
+            const actHead = `<div class="mx-row mx-act mx-head"><span></span>${DAY_ACTS.map(a => `<span>${a}</span>`).join('')}<span>筆記</span></div>`;
+            actEl.innerHTML = actHead + dates.map(d => {
+                const day = weekState.days[d] || emptyDay();
+                const info = weekState.dayInfo[d] || {};
+                const future = isFutureDay(d);
+                const cells = DAY_ACTS.map(a => `<button class="mx-cell${day[a] ? ' on' : ''}" data-act="${a}" ${future ? 'disabled' : ''}
+                        aria-label="週${dowOf(d)}${a}" aria-pressed="${!!day[a]}" onclick="toggleDayAct('${d}', '${a}')"></button>`).join('');
+                const meta = [info.跳過 ? '這天留了記號' : '', info.輕量感恩 ? `謝謝｜${info.輕量感恩}` : ''].filter(Boolean)
+                    .map(t => `<div class="mx-meta">${escapeHtml(t)}</div>`).join('');
+                return `<div class="mx-day${future ? ' future' : ''}" data-date="${d}">
+                    <div class="mx-row mx-act">
+                        <span class="mx-label">${dayLabel(d)}</span>
+                        ${cells}
+                        <button class="mx-note${day.反思 ? ' has' : ''}" ${future ? 'disabled' : ''} aria-label="週${dowOf(d)}的筆記" onclick="toggleDayNote('${d}')">✎</button>
+                    </div>
+                    <div class="mx-preview" onclick="toggleDayNote('${d}')" ${day.反思 ? '' : 'hidden'}>${escapeHtml(day.反思 || '')}</div>
+                    <div class="mx-detail" hidden>
+                        ${meta}
+                        <textarea class="short" maxlength="${DAY_NOTE_MAX}" placeholder="這天想留下的一兩句話⋯" oninput="setDayNote('${d}', this.value)">${escapeHtml(day.反思 || '')}</textarea>
+                        <div class="char-count"><span class="mx-count">${(day.反思 || '').length}</span>/${DAY_NOTE_MAX}</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const opts = v => `<option value="">—</option>` +
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}"${v === n ? ' selected' : ''}>${n}</option>`).join('');
+            const scoreHead = `<div class="mx-row mx-score mx-head"><span></span>${DAY_SCORES.map(s => `<span>${s.label}</span>`).join('')}</div>`;
+            scoreEl.innerHTML = scoreHead + dates.map(d => {
+                const day = weekState.days[d] || emptyDay();
+                const future = isFutureDay(d);
+                const cells = DAY_SCORES.map(s => `<select class="mx-select${typeof day[s.key] === 'number' ? ' on' : ''}" data-score="${s.key}"
+                        ${future ? 'disabled' : ''} aria-label="週${dowOf(d)}${s.label}" onchange="setDayScore('${d}', '${s.key}', this)">${opts(day[s.key])}</select>`).join('');
+                return `<div class="mx-row mx-score${future ? ' future' : ''}"><span class="mx-label">${dayLabel(d)}</span>${cells}</div>`;
+            }).join('');
         }
-        // 從「不填」按＋ → 1，按− → 0；0 再按− 回到不填
-        function stepWeekCount(key, d) {
-            const cur = weekState.counts[key];
-            let next;
-            if (typeof cur !== 'number') next = d > 0 ? 1 : 0;
-            else if (cur === 0 && d < 0) next = null;
-            else next = Math.min(7, Math.max(0, cur + d));
-            setWeekCountState(key, next);
+
+        function setDayScore(d, key, sel) {
+            if (isFutureDay(d) || !weekState.days[d]) return;
+            weekState.days[d][key] = sel.value === '' ? null : parseInt(sel.value, 10);
+            sel.classList.toggle('on', sel.value !== '');
             saveWeekDraft();
         }
 
-        // 表單 → 週記資料物件（後端欄位名）
+        function toggleDayAct(d, a) {
+            if (isFutureDay(d) || !weekState.days[d]) return;
+            weekState.days[d][a] = !weekState.days[d][a];
+            const btn = document.querySelector(`.mx-day[data-date="${d}"] .mx-cell[data-act="${a}"]`);
+            btn.classList.toggle('on', weekState.days[d][a]);
+            btn.setAttribute('aria-pressed', String(weekState.days[d][a]));
+            saveWeekDraft();
+        }
+
+        function toggleDayNote(d) {
+            if (isFutureDay(d)) return;
+            const row = document.querySelector(`.mx-day[data-date="${d}"]`);
+            const detail = row.querySelector('.mx-detail');
+            detail.hidden = !detail.hidden;
+            row.classList.toggle('open', !detail.hidden);
+            row.querySelector('.mx-preview').hidden = !detail.hidden || !weekState.days[d].反思;
+            if (!detail.hidden) row.querySelector('textarea').focus();
+        }
+
+        function setDayNote(d, v) {
+            weekState.days[d].反思 = v.slice(0, DAY_NOTE_MAX);
+            const row = document.querySelector(`.mx-day[data-date="${d}"]`);
+            row.querySelector('.mx-count').textContent = weekState.days[d].反思.length;
+            row.querySelector('.mx-note').classList.toggle('has', !!weekState.days[d].反思);
+            row.querySelector('.mx-preview').textContent = weekState.days[d].反思;
+            saveWeekDraft();
+        }
+
+        // 改過的日子（只送這些，沒動的日子不碰「能量日誌」）。分數、活動、筆記一起送，後端整組寫入
+        function dirtyDays() {
+            return weekDates(weekState.week)
+                .filter(d => !isFutureDay(d) && weekState.days[d] && !sameDay(weekState.days[d], weekState.daysOrig[d] || emptyDay()))
+                .map(d => Object.assign({ date: d }, weekState.days[d]));
+        }
+
+        // 表單 → 週記資料物件（後端欄位名）。days 為完整七天，送出時再挑改過的
         function collectWeek() {
             const data = { week: weekState.week };
             WEEK_TEXT_FIELDS.forEach(id => {
@@ -1671,7 +1792,7 @@
                 data[el.dataset.key] = el.value;
             });
             WEEK_SCORES.forEach(s => { data[s.key] = typeof weekState.scores[s.key] === 'number' ? weekState.scores[s.key] : null; });
-            WEEK_COUNTS.forEach(k => { data[k] = typeof weekState.counts[k] === 'number' ? weekState.counts[k] : null; });
+            data.days = weekDates(weekState.week).map(d => Object.assign({ date: d }, weekState.days[d] || emptyDay()));
             return data;
         }
         function fillWeek(data) {
@@ -1681,12 +1802,14 @@
                 updateWeekCount(id);
             });
             WEEK_SCORES.forEach(s => setWeekScoreState(s.key, typeof data[s.key] === 'number' ? data[s.key] : null));
-            WEEK_COUNTS.forEach(k => setWeekCountState(k, typeof data[k] === 'number' ? data[k] : null));
         }
-        function weekHasContent(d) {
+        function weekTextHasContent(d) {
             return WEEK_TEXT_FIELDS.some(id => (d[document.getElementById(id).dataset.key] || '').trim()) ||
-                WEEK_SCORES.some(s => typeof d[s.key] === 'number') ||
-                WEEK_COUNTS.some(k => typeof d[k] === 'number');
+                WEEK_SCORES.some(s => typeof d[s.key] === 'number');
+        }
+        function draftHasContent(d) {
+            return weekTextHasContent(d) || (Array.isArray(d.days) && d.days.some(x =>
+                DAY_ACTS.some(k => x[k]) || DAY_SCORES.some(sc => typeof x[sc.key] === 'number') || (x.反思 || '').trim()));
         }
 
         // 草稿：寫長文時手機分頁被回收也不會不見。只存在這台裝置，送出成功後清掉
@@ -1702,7 +1825,14 @@
         function clearWeekDraft(mon) {
             try { localStorage.removeItem(DRAFT_PREFIX + mon); } catch (e) { /* 略過 */ }
         }
+        function applyDraftDays(draftDays) {
+            (draftDays || []).forEach(x => {
+                if (!weekState.days[x.date] || isFutureDay(x.date)) return;
+                weekState.days[x.date] = dayFrom(x);
+            });
+        }
 
+        // 週記與這週的日誌一起讀；兩邊都成功才開放送出（矩陣的初值來自日誌，讀不到就不能送，免得清掉雲端的勾選）
         async function loadWeek(mon) {
             const seq = ++weekState.loadSeq;
             const ind = document.getElementById('weekLoadIndicator');
@@ -1712,35 +1842,45 @@
             updateWeekBtn();
             ind.classList.remove('done', 'failed');
             ind.textContent = '📂 載入中...';
-            // 這週的日誌（參考用，失敗就不顯示，不影響週記）
-            loadDailyPeek(mon, seq);
             try {
-                const res = await fetch(`${SCRIPT_URL}?week=${mon}`);
-                const json = await res.json();
+                const [wk, daily] = await Promise.all([
+                    fetch(`${SCRIPT_URL}?week=${mon}`).then(r => r.json()),
+                    fetch(`${SCRIPT_URL}?from=${mon}&to=${weekSunday(mon)}`).then(r => r.json())
+                ]);
                 if (seq !== weekState.loadSeq) return;   // 已切到別週
-                if (!json.success) throw new Error(json.error || '後端回傳失敗');
-                checkBackendVersion(json);
-                weekState.loading = false;
-                setWeekLoadFailed(false);
+                if (!wk.success) throw new Error(wk.error || '後端回傳失敗');
+                if (!daily.success || !Array.isArray(daily.rows)) throw new Error(daily.error || '日誌讀取失敗');
+                checkBackendVersion(wk);
 
-                const server = json.found ? json.data : null;
+                daily.rows.forEach(r => {
+                    if (!weekState.days[r.date]) return;
+                    weekState.days[r.date] = dayFrom(r);
+                    weekState.daysOrig[r.date] = dayFrom(r);
+                    weekState.dayInfo[r.date] = { 輕量感恩: r.輕量感恩, 跳過: r.跳過 };
+                });
+
+                const server = wk.found ? wk.data : null;
                 const draft = readWeekDraft(mon);
                 const serverAt = server && server.更新時間 ? Date.parse(server.更新時間) : 0;
-                if (draft && draft.data && weekHasContent(draft.data) && draft.savedAt > serverAt) {
+                if (draft && draft.data && draftHasContent(draft.data) && draft.savedAt > serverAt) {
                     fillWeek(draft.data);
+                    applyDraftDays(draft.data.days);
                     ind.textContent = '帶回這台裝置上的草稿';
                 } else {
                     if (draft) clearWeekDraft(mon);
                     if (server) { fillWeek(server); ind.textContent = '✓ 已載入這週的週記'; }
                     else ind.textContent = '準備好了 ✨';
                 }
+                renderDayMatrix();
+                weekState.loading = false;
+                setWeekLoadFailed(false);
                 ind.classList.add('done');
             } catch (err) {
                 if (seq !== weekState.loadSeq) return;
                 console.error('週記載入失敗:', err);
                 // 載入失敗仍帶回草稿讓人看得到，但封鎖送出，避免覆蓋雲端那份
                 const draft = readWeekDraft(mon);
-                if (draft && draft.data) fillWeek(draft.data);
+                if (draft && draft.data) { fillWeek(draft.data); applyDraftDays(draft.data.days); renderDayMatrix(); }
                 weekState.loading = false;
                 setWeekLoadFailed(true);
             }
@@ -1761,61 +1901,40 @@
             }
         }
 
-        async function loadDailyPeek(mon, seq) {
-            const card = document.getElementById('dailyPeekCard');
-            try {
-                const res = await fetch(`${SCRIPT_URL}?from=${mon}&to=${weekSunday(mon)}`);
-                const json = await res.json();
-                if (seq !== weekState.loadSeq) return;
-                if (!json.success || !Array.isArray(json.rows) || !json.rows.length) { card.hidden = true; return; }
-                const dows = ['日', '一', '二', '三', '四', '五', '六'];
-                const acts = ['散步', '冥想', '重訓', '跑步'];
-                document.getElementById('dailyPeekList').innerHTML = json.rows
-                    .slice().sort((a, b) => (a.date < b.date ? -1 : 1))
-                    .map(r => {
-                        const dow = dows[new Date(dayIndex(r.date) * 86400000).getUTCDay()];
-                        const scores = r.跳過 ? '留了記號' :
-                            [['壓力', r.壓力分數], ['清晰', r.思路清晰度], ['電量', r.睡前電量]]
-                                .filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k} ${v}`).join('　');
-                        const did = acts.filter(a => r[a]).join('、');
-                        const texts = [r.輕量感恩 && `謝謝｜${r.輕量感恩}`, r.反思 && `反思｜${r.反思}`].filter(Boolean);
-                        return `<div class="peek-day">
-                            <div class="peek-meta">週${dow} ${shortMD(r.date)} · ${escapeHtml(scores)}${did ? ' · ' + escapeHtml(did) : ''}</div>
-                            ${texts.map(t => `<div class="peek-text">${escapeHtml(t)}</div>`).join('')}
-                        </div>`;
-                    }).join('');
-                card.hidden = false;
-            } catch (e) {
-                if (seq === weekState.loadSeq) card.hidden = true;
-            }
-        }
-
         function submitWeek() {
             if (weekState.submitting || weekState.loadFailed || weekState.loading) return;
             const data = collectWeek();
+            const days = dirtyDays();
             const btn = document.getElementById('weekSubmitBtn');
             document.getElementById('weekErrorMsg').classList.remove('show');
-            if (!weekHasContent(data)) {
-                showWeekError('這頁目前是空白的，寫一句話就可以送出。');
+            if (!weekTextHasContent(data) && !days.length) {
+                showWeekError('這頁目前沒有改動，填一天或寫一句話就可以送出。');
                 return;
             }
             weekState.submitting = true;
             btn.disabled = true;
             btn.textContent = '正在記錄⋯';
             const sentWeek = data.week;
-            postRecord(Object.assign({ type: 'week' }, data)).then(r => {
+            const payload = Object.assign({ type: 'week' }, data, { days });
+            postRecord(payload).then(r => {
                 weekState.submitting = false;
                 updateWeekBtn();
                 btn.textContent = '留下這一週';
+                // v5 後端不認得 days，會默默略過：這種情況不能算成功
+                if (r.ok && days.length && typeof r.json.daysWritten !== 'number') {
+                    r = { ok: false, reason: 'rejected', detail: '後端版本較舊，每天的分數、勾選與筆記沒有寫進去，請先部署新版後端' };
+                }
                 if (!r.ok) { showWeekError(errorMessageFor(r)); return; }
                 clearWeekDraft(sentWeek);
                 if (sentWeek === weekState.week) {
+                    days.forEach(x => { weekState.daysOrig[x.date] = Object.assign(emptyDay(), weekState.days[x.date]); });
                     const ind = document.getElementById('weekLoadIndicator');
                     ind.textContent = '✓ 這週的週記在雲端了';
                     ind.classList.add('done');
                 }
                 showSuccess('這一週留下了', '謝謝你停下來<br>看看這一週');
                 loadWeeklyReview();
+                if (days.some(x => x.date === state.date)) loadRecord(state.date);   // 日誌分頁正開著同一天時同步
             });
         }
 
@@ -1867,20 +1986,34 @@
                 '',
                 '> [!note] 原始週記全文（raw 層，未經改寫）'
             ];
+            const days = (data.days || []).filter(x => !isFutureDay(x.date));
+            const noted = days.filter(x => (x.反思 || '').trim());
+            if (noted.length) {
+                sections.push(['每一天', noted.map(x => `週${dowOf(x.date)} ${shortMD(x.date)}｜${x.反思.trim().replace(/\n+/g, ' ')}`).join('\n')]);
+            }
             sections.forEach(([label, v], i) => {
                 lines.push(`> **${label}**`, '>', quote(v));
                 if (i < sections.length - 1) lines.push('>');
             });
             if (!sections.length) lines.push('> （這週只留了數字）');
 
-            const hasScore = WEEK_SCORES.some(s => typeof data[s.key] === 'number');
-            const hasCount = WEEK_COUNTS.some(k => typeof data[k] === 'number');
-            if (hasScore || hasCount) {
-                const cell = (v, unit) => typeof v === 'number' ? `${v}${unit}` : '—';
-                lines.push('', '## 數字（輔助）', '',
-                    '| 壓力 | 清晰 | 電量 | 散步 | 冥想 | 重訓 | 跑步 |',
-                    '|---|---|---|---|---|---|---|',
-                    '| ' + [...WEEK_SCORES.map(s => cell(data[s.key], '')), ...WEEK_COUNTS.map(k => cell(data[k], ' 次'))].join(' | ') + ' |');
+            // 數字放最後當輔助：整週一行，每天一張表（只列有填東西的日子）
+            const hasWeekScore = WEEK_SCORES.some(s => typeof data[s.key] === 'number');
+            const filledDays = days.filter(x => DAY_ACTS.some(k => x[k]) || DAY_SCORES.some(s => typeof x[s.key] === 'number'));
+            if (hasWeekScore || filledDays.length) {
+                lines.push('', '## 數字（輔助）');
+                if (hasWeekScore) {
+                    lines.push('', '整週：' + WEEK_SCORES.map(s => `${s.key} ${typeof data[s.key] === 'number' ? data[s.key] : '—'}`).join(' · '));
+                }
+                if (filledDays.length) {
+                    const head = ['', ...DAY_SCORES.map(s => s.label), ...DAY_ACTS];
+                    lines.push('', '| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|',
+                        ...filledDays.map(x => '| ' + [
+                            `週${dowOf(x.date)} ${shortMD(x.date)}`,
+                            ...DAY_SCORES.map(s => typeof x[s.key] === 'number' ? x[s.key] : '—'),
+                            ...DAY_ACTS.map(k => x[k] ? '✓' : '')
+                        ].join(' | ') + ' |'));
+                }
             }
             if (cards.length) {
                 lines.push('', '## 呼應的隨想卡', '', ...cards.map(c => `- [[${c}]]`));
@@ -1890,7 +2023,7 @@
 
         function saveWeekAsCard() {
             const data = collectWeek();
-            if (!weekHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再存成隨想卡。'); return; }
+            if (!draftHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再存成隨想卡。'); return; }
             const { title, markdown } = buildWeekMarkdown(data);
             // obsidian:// 由本機 Obsidian App 接手，內容不經過任何伺服器
             const uri = 'obsidian://new?vault=' + encodeURIComponent(PKV_VAULT) +
@@ -1902,7 +2035,7 @@
 
         async function copyWeekMarkdown() {
             const data = collectWeek();
-            if (!weekHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再複製。'); return; }
+            if (!draftHasContent(data)) { showWeekError('這頁目前是空白的，寫一點再複製。'); return; }
             const { markdown } = buildWeekMarkdown(data);
             const note = document.getElementById('weekNote');
             try {
