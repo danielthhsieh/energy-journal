@@ -725,9 +725,10 @@
         }
 
         .success-icon {
-            width: 64px;
+            width: 100px;
             margin: 0 auto 18px;
         }
+        .success-icon svg { display: block; width: 100%; height: auto; }
 
         .success-title {
             font-size: 24px;
@@ -987,16 +988,22 @@
         .sv-mu .ex { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
 
         /* ===== 品牌：標誌與「三條線三顆子」 ===== */
-        .brand { display: flex; align-items: center; gap: 12px; max-width: 480px; width: 100%; margin: 4px auto 26px; font-size: 18px; font-weight: 700; }
-        .brand svg { width: 31px; height: 36px; flex: none; }
+        .brand { position: relative; display: flex; align-items: center; gap: 12px; max-width: 480px; width: 100%; margin: 0 auto 24px; border-bottom: 1.5px solid var(--track); font-size: 18px; font-weight: 700; }
+        .brand-d { position: relative; z-index: 1; display: block; width: 44.2px; height: 55px; flex: none; }
         .brand .health { display: none; }
         .app[data-tab="strength"] .brand .health { display: inline; }
         .app[data-tab="strength"] .brand .energy { display: none; }
-        .day-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 0; }
         .day-head > div { min-width: 0; }
         #dateStr { font-size: 28px; word-break: keep-all; }
         .slider-value .word, .slider-label > span, .sv-regions span { white-space: nowrap; }
         .day-mark { width: 92px; height: 88px; flex: none; }
+        /* 小狗：住在 D 裡。最上面那條線是牠的地板；到了日誌分頁，牠改坐在分數卡片上。小於 32px 的地方只放 D */
+        .brand-dog { position: absolute; left: 0; bottom: 0; width: 193.3px; height: 55px; pointer-events: none; }
+        .app[data-tab="journal"] .brand-dog { display: none; }
+        .brand[data-dog="in"] .brand-symbol { visibility: hidden; }
+        .day-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .day-dog, .day-dog svg { display: block; width: 69px; height: 62px; }
         .mark-line { fill: var(--track); }
         .mark-stone { fill: var(--accent); }
         .week-marks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
@@ -1011,8 +1018,9 @@
     <div class="app" data-tab="week">
     <!-- 標誌：線＋弧＋子。中間的符號跟著分頁換：能量／健康 -->
     <div class="brand">
-        <svg viewBox="0 0 96 112" aria-hidden="true"><path fill="#F2F4F1" d="M0 0H20V112H0ZM28 0H40A56 56 0 0 1 40 112H28V90H40A34 34 0 0 0 40 22H28Z"/><g transform="translate(28 38.5) scale(0.73)" fill="#5DB58C"><path class="energy" d="M4 10H44V13H4ZM26 11.5A6 6 0 1 1 38 11.5A6 6 0 1 1 26 11.5ZM4 22.5H44V25.5H4ZM14 24A6 6 0 1 1 26 24A6 6 0 1 1 14 24ZM4 35H44V38H4ZM6 36.5A6 6 0 1 1 18 36.5A6 6 0 1 1 6 36.5Z"/><path class="health" d="M14 21H34V27H14ZM8 10H14V38H8ZM34 10H40V38H34ZM2 17H6V31H2ZM42 17H46V31H42Z"/></g></svg>
-        <span>能量日誌</span>
+        <svg class="brand-d" viewBox="0 -7 96 119.5" aria-hidden="true"><path fill="#F2F4F1" d="M0 0H20V112H0ZM28 0H40A56 56 0 0 1 40 112H28V90H40A34 34 0 0 0 40 22H28Z"/><g id="dogHome"></g><g class="brand-symbol" transform="translate(28 38.5) scale(0.73)" fill="#5DB58C"><path class="energy" d="M4 10H44V13H4ZM26 11.5A6 6 0 1 1 38 11.5A6 6 0 1 1 26 11.5ZM4 22.5H44V25.5H4ZM14 24A6 6 0 1 1 26 24A6 6 0 1 1 14 24ZM4 35H44V38H4ZM6 36.5A6 6 0 1 1 18 36.5A6 6 0 1 1 6 36.5Z"/><path class="health" d="M14 21H34V27H14ZM8 10H14V38H8ZM34 10H40V38H34ZM2 17H6V31H2ZM42 17H46V31H42Z"/></g></svg>
+        <span id="brandName">能量日誌</span>
+        <svg class="brand-dog" id="brandDog" viewBox="0 0 420 119.5" aria-hidden="true"></svg>
     </div>
     <div class="container">
       <!-- 分頁零：週記（W1，預設分頁）。文字為主，分數為輔且選填 -->
@@ -1098,7 +1106,10 @@
                 <div class="back-today" id="backToday" hidden onclick="selectDate(getTaiwanDate())">回到今天</div>
                 <div class="load-indicator" id="loadIndicator"></div>
             </div>
-            <div id="dayMark"></div>
+            <div class="day-side">
+                <div id="dayMark"></div>
+                <div class="day-dog" id="dayDog"></div>
+            </div>
         </div>
 
         <div class="error" id="errorMsg"></div>
@@ -1362,7 +1373,7 @@
 
     <div class="success-modal" id="successModal">
         <div class="success-card">
-            <div class="success-icon"><svg viewBox="0 0 96 112" aria-hidden="true"><path fill="#F2F4F1" d="M0 0H20V112H0ZM28 0H40A56 56 0 0 1 40 112H28V90H40A34 34 0 0 0 40 22H28Z"/><circle cx="46" cy="56" r="13" fill="#FF9F2E"/></svg></div>
+            <div class="success-icon" id="successDog"></div>
             <div class="success-title" id="successTitle">今晚完成</div>
             <div class="success-text" id="successText">你又好好走過了<br>美好的一天</div>
         </div>
@@ -1403,6 +1414,7 @@
             loadWeeklyReview(); // F1：與預填充並行，互不等待
             setupWeek();        // W1：週記為預設分頁
             setupStrength();    // S1：有未送出的訓練時直接打開重訓分頁
+            startBrandDog();    // 小狗從 D 裡走出來，每次打開播一次
         }
         function isToday() { return state.date === getTaiwanDate(); }
 
@@ -1698,12 +1710,109 @@
         function renderDayMark() {
             const v = state.skip ? [null, null, null] : [state.pressure, state.clarity, state.energy];
             document.getElementById('dayMark').innerHTML = `<svg class="day-mark" viewBox="0 0 100 96" aria-hidden="true">${energyMark(v)}</svg>`;
+            renderDayDog();
         }
         function renderWeekMarks() {
             document.getElementById('weekMarks').innerHTML = weekDates(weekState.week).map(d => {
                 const day = weekState.days[d] || emptyDay();
                 return `<div${isFutureDay(d) ? ' class="later"' : ''}><svg viewBox="0 0 100 96">${energyMark(DAY_SCORES.map(s => day[s.key]))}</svg><span>${dowOf(d)}</span></div>`;
             }).join('');
+        }
+
+        // ===== 小狗：住在 D 裡 =====
+        // 只畫圖，不讀也不改要送出的資料。情緒放在耳朵、尾巴和頭的角度，臉幾乎不動
+        const DOG_O = '#FF9F2E', DOG_I = '#F2F4F1', DOG_K = '#1A1625';
+        const DOG_EAR = `fill="${DOG_I}" stroke="${DOG_K}" stroke-width="2.5" stroke-linejoin="round"`;
+        const DOG_LINE = `stroke="${DOG_K}" stroke-width="4" stroke-linecap="round" fill="none"`;
+        const DOG_MOODS = {
+            '平常': { eyes: `<path d="M-7 -39.5V-34M7 -39.5V-34" ${DOG_LINE}/>` },
+            '聽你說': { eyes: `<path d="M-7 -41V-34M7 -41V-34" ${DOG_LINE}/>`, ear: -14 },
+            '想一下': { eyes: `<path d="M-4 -43V-38M10 -43V-38" ${DOG_LINE}/>`, tilt: -6, nose: 4 },
+            '記住了': { eyes: `<path d="M-10.5 -36H-4M4 -36H10.5" stroke="${DOG_K}" stroke-width="3.4" stroke-linecap="round"/>`, tilt: 9 },
+            '開心': { eyes: `<path d="M-7 -39.5V-34M7 -39.5V-34" ${DOG_LINE}/>`, wag: true },
+            '睏了': { eyes: `<path d="M-10.5 -38.5H-3.5A3.5 3.8 0 0 1 -10.5 -38.5ZM3.5 -38.5H10.5A3.5 3.8 0 0 1 3.5 -38.5Z" fill="${DOG_K}"/>`, ear: 38 }
+        };
+        function dogHead(mood) {
+            const m = DOG_MOODS[mood];
+            return `<g transform="rotate(${m.tilt || 0} 0 -22)"><rect x="-18" y="-52" width="36" height="32" rx="13" fill="${DOG_O}" stroke="${DOG_K}" stroke-width="3"/>`
+                + `<path d="M-9 -53H-16A9 9 0 0 0 -25 -44V-33A5.5 5.5 0 0 0 -14 -33Z" ${DOG_EAR}/>`
+                + `<path transform="rotate(${m.ear || 0} 13 -49)" d="M5 -51L9.5 -66A4 4 0 0 1 16 -67.5L26 -60.5A3.5 3.5 0 0 1 23 -54.5L18.5 -55.5L17 -45Z" ${DOG_EAR}/>`
+                + `${m.eyes}<rect x="${-4.5 + (m.nose || 0)}" y="-31" width="9" height="6" rx="3" fill="${DOG_K}"/></g>`;
+        }
+        function dogSitting(mood) {
+            return `<path d="M12 -5Q22 -4 23 -14" stroke="${DOG_O}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M-15 0V-13A15 15 0 0 1 15 -13V0Z" fill="${DOG_O}"/><path d="M0 0V-7" stroke="${DOG_K}" stroke-width="2.6"/>`
+                + dogHead(mood)
+                + (DOG_MOODS[mood].wag ? `<path d="M29 -20Q32 -15 30 -9M35 -23Q40 -15 37 -6" stroke="${DOG_I}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` : '');
+        }
+        function dogSvg(mood) {
+            return `<svg viewBox="-36 -72 81 72.5" data-mood="${mood}" aria-hidden="true">${dogSitting(mood)}</svg>`;
+        }
+
+        // 日誌分頁：坐在分數卡片上，跟著滑桿變。先看電量，再看壓力，再看清晰；不記分數的日子就靜靜坐著
+        function dayMood() {
+            if (state.skip) return '平常';
+            if (state.energy <= 4) return '睏了';
+            if (state.pressure >= 7) return '聽你說';
+            if (state.clarity >= 7) return '開心';
+            return '平常';
+        }
+        function renderDayDog() {
+            document.getElementById('dayDog').innerHTML = dogSvg(dayMood());
+        }
+
+        // 標誌列：頭在 D 裡 → 走出來，經過的地方露出「能量日誌」→ 轉身看你 → 坐下。系統設定減少動態時直接坐著
+        const DOG_SCALE = 1.42, DOG_START = 34, DOG_STRIDE = 5, DOG_STEPS = 62, DOG_FLOOR = 119, DOG_SHOWN = 55 / 119.5;
+        const DOG_LEGS = ['M-11 -12.9L-4 -1.4M-11 -17.1L-18 -5.6M11 -12.9L4 -1.4M11 -17.1L18 -5.6', 'M-11 -12.9L-7.5 -1.4M-11 -17.1L-14.5 -9.1M11 -12.9L7.5 -5M11 -17.1L14.5 -5.6', 'M-11 -12.9L-11 -1.4M-11 -17.1L-11 -10.6M11 -12.9L11 -6.4M11 -17.1L11 -5.6', 'M-11 -12.9L-14.5 -1.4M-11 -17.1L-7.5 -9.1M11 -12.9L14.5 -5M11 -17.1L7.5 -5.6', 'M-11 -12.9L-18 -1.4M-11 -17.1L-4 -5.6M11 -12.9L18 -1.4M11 -17.1L4 -5.6', 'M-11 -12.9L-14.5 -5M-11 -17.1L-7.5 -5.6M11 -12.9L14.5 -1.4M11 -17.1L7.5 -9.1', 'M-11 -12.9L-11 -6.4M-11 -17.1L-11 -5.6M11 -12.9L11 -1.4M11 -17.1L11 -10.6', 'M-11 -12.9L-7.5 -5M-11 -17.1L-14.5 -5.6M11 -12.9L7.5 -1.4M11 -17.1L14.5 -9.1'];
+        const DOG_FLOPPY = `d="M8 -.5H1A9 9 0 0 0 -8 8.5V19.5A5.7 5.7 0 0 0 3.4 19.5Z" ${DOG_EAR}`;
+        const DOG_FOLDED = `d="M-6 -1L-3 -17A4 4 0 0 1 3.5 -18.5L13.5 -11.5A3.5 3.5 0 0 1 10.5 -5.5L6 -6.5L5 2Z" ${DOG_EAR}`;
+        const DOG_SKULL = `<rect x="-18" y="-16" width="36" height="32" rx="13" fill="${DOG_O}" stroke="${DOG_K}" stroke-width="3"/>`;
+        const dogLimb = (d, w) => `<path d="${d}" stroke="${DOG_O}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+        const dogSnout = (x, y, line) => `<rect x="${x}" y="${y}" width="20" height="17" rx="8.5" fill="${DOG_O}"${line ? ` stroke="${DOG_K}" stroke-width="3"` : ''}/>`;
+        const dogNose = (x, y) => `<rect x="${x}" y="${y}" width="9" height="6.2" rx="3.1" fill="${DOG_K}"/>`;
+
+        function dogWalking(f) {
+            const p = (f % 8) / 8, T = Math.PI * 2, n = v => v.toFixed(2);
+            const bob = `translate(0 ${n(-1.4 * Math.abs(Math.sin(T * p)))})`;
+            return `<g transform="${bob} rotate(${n(11 * Math.sin(T * p))} -20 -22)">${dogLimb('M-20 -22Q-31 -21 -31 -36', 6)}</g>${dogLimb(DOG_LEGS[f % 8], 7)}`
+                + `<g transform="${bob}">${dogLimb('M-11 -20L11 -20', 26)}<g transform="translate(20 ${n(-40 + 0.9 * Math.sin(2 * T * p))})"><path transform="translate(-7 -10)" ${DOG_FOLDED}/>${dogSnout(5, -3.5, true)}${DOG_SKULL}${dogSnout(5, -3.5)}`
+                + `<path transform="translate(-8 -17) rotate(${n(7 * Math.sin(2 * T * p - 0.8))})" ${DOG_FLOPPY}/><path d="M11.1 -0.5V5" ${DOG_LINE}/>${dogNose(17, -1.5)}</g></g>`;
+        }
+        function dogTurning() {
+            return dogLimb('M-14.1 -25.7Q-21.9 -24.7 -21.9 -41.7', 6) + dogLimb('M-14.1 -14.7V-4.2M2.8 -10.3V0.2M14.1 -13.3V-2.8', 7) + dogLimb('M-7.8 -22L7.8 -18', 26)
+                + `<g transform="translate(14.1 -36.3)"><path transform="translate(4.2 -10)" ${DOG_FOLDED}/>${dogSnout(0.6, -2.4, true)}${DOG_SKULL}${dogSnout(0.6, -2.4)}<path transform="translate(-18.4 -17) rotate(4)" ${DOG_FLOPPY}/><path d="M0.4 -2V3.5M9.9 -2V3.5" ${DOG_LINE}/>${dogNose(13.9, 3.6)}</g>`;
+        }
+        function dogStanding() {
+            return dogLimb('M10 -15Q23 -14 23 -25', 6) + dogLimb('M-8 -17.1V-6.6M8 -17.1V-6.6M-8 -10.9V-0.4M8 -10.9V-0.4', 7) + dogLimb('M0 -22.9L0 -17.1', 26)
+                + `<g transform="translate(0 -34.8)">${DOG_SKULL}<path transform="translate(-18 -17) rotate(6)" ${DOG_FLOPPY}/><path transform="translate(13 -10)" ${DOG_FOLDED}/><path d="M-7.1 -0.5V5M7.1 -0.5V5" ${DOG_LINE}/>${dogNose(-4.5, 7.7)}</g>`;
+        }
+
+        let brandDogTimer = null;
+        function drawBrandDog(scene, f) {
+            const brand = document.querySelector('.brand'), name = document.getElementById('brandName');
+            const x = DOG_START + (scene === 'walk' ? f : DOG_STEPS) * DOG_STRIDE;
+            brand.dataset.dog = scene === 'home' || (scene === 'walk' && f < 17) ? 'in' : 'out';   // 牠還在 D 裡時先不放符號
+            document.getElementById('dogHome').innerHTML = scene === 'home' ? `<g transform="translate(48 99.5) scale(1.12)">${dogHead('平常')}</g>` : '';
+            const body = scene === 'home' ? '' : scene === 'walk' ? dogWalking(f) : scene === 'turn' ? dogTurning() : scene === 'stand' ? dogStanding()
+                : dogSitting(document.querySelector('.app').dataset.tab === 'backfill' ? '想一下' : '平常');
+            document.getElementById('brandDog').innerHTML = body && `<g transform="translate(${x} ${DOG_FLOOR}) scale(${DOG_SCALE})">${body}</g>`;
+            const shown = scene === 'home' ? 0 : scene === 'walk' ? Math.max(0, x * DOG_SHOWN - name.offsetLeft) : null;
+            name.style.clipPath = shown === null ? '' : `inset(-8px calc(100% - ${shown.toFixed(1)}px) -8px 0)`;
+        }
+        function restBrandDog() {
+            clearTimeout(brandDogTimer);
+            drawBrandDog('sit');
+        }
+        function startBrandDog() {
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { restBrandDog(); return; }
+            const later = (ms, fn) => { brandDogTimer = setTimeout(fn, ms); };
+            const walk = f => {
+                if (f <= DOG_STEPS) { drawBrandDog('walk', f); later(60, () => walk(f + 1)); return; }
+                drawBrandDog('turn');
+                later(140, () => { drawBrandDog('stand'); later(700, restBrandDog); });
+            };
+            clearTimeout(brandDogTimer);
+            drawBrandDog('home');
+            later(700, () => walk(0));
         }
 
         // ===== 分頁切換 =====
@@ -1716,6 +1825,7 @@
                 document.getElementById(tabId).setAttribute('aria-pressed', String(on));
             });
             document.querySelector('.app').dataset.tab = name;   // 標誌中間的符號跟著換
+            restBrandDog();
             window.scrollTo(0, 0);
             if (name === 'backfill') renderBackfillList();
             if (name === 'review') renderWeeklyReview();   // 顯示時才量得到寬度，此時才畫
@@ -2488,6 +2598,7 @@
         function showSuccess(title, text, onClose) {
             document.getElementById('successTitle').textContent = title || '今晚完成';
             document.getElementById('successText').innerHTML = text || '你又好好走過了<br>美好的一天';
+            document.getElementById('successDog').innerHTML = dogSvg(title === '記號留下了' ? '記住了' : '開心');
             document.getElementById('successModal').classList.add('show');
             setTimeout(() => {
                 document.getElementById('successModal').classList.remove('show');
