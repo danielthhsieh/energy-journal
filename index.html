@@ -340,6 +340,28 @@
             font-weight: 700;
         }
         .panel[hidden] { display: none; }
+
+        /* L1：上鎖。蓋住整頁，輸入通行碼後才讀紀錄 */
+        .lock {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            padding: 24px 20px;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+        .lock[hidden] { display: none; }
+        .lock form { width: 100%; max-width: 360px; margin: auto; }
+        .lock-dog { width: 92px; margin: 0 0 14px; }
+        .lock-dog svg { display: block; width: 100%; height: auto; }
+        .lock h2 { font-size: 26px; font-weight: 900; line-height: 1.3; margin-bottom: 6px; }
+        .lock p { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 20px; }
+        .lock label { display: block; font-size: 15px; margin-bottom: 8px; }
+        .lock .show-pass { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 0 8px; color: var(--text-muted); cursor: pointer; }
+        .lock .show-pass input { width: 18px; height: 18px; accent-color: var(--text); }
+        .lock .lock-msg { min-height: 26px; margin: 0 0 4px; color: var(--text); }
+        .lock .lock-user { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
         /* 日誌分頁：非今天時的回到今天列 */
         .back-today {
             display: inline-block;
@@ -1376,6 +1398,21 @@
     </nav>
     </div><!-- /.app -->
 
+    <!-- L1：上鎖 -->
+    <div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle" hidden>
+        <form onsubmit="submitPasscode(event)">
+            <div class="lock-dog" id="lockDog"></div>
+            <h2 id="lockTitle">這本日誌上了鎖</h2>
+            <p>輸入通行碼，這台裝置之後就會記得。</p>
+            <input class="lock-user" type="text" name="username" autocomplete="username" value="energy-journal" tabindex="-1" aria-hidden="true" readonly>
+            <label for="passcode">通行碼</label>
+            <input class="text-input" type="password" id="passcode" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="lockMsg">
+            <label class="show-pass"><input type="checkbox" id="showPasscode" onchange="document.getElementById('passcode').type = this.checked ? 'text' : 'password'">顯示通行碼</label>
+            <p class="lock-msg" id="lockMsg" role="status"></p>
+            <button class="submit-btn" type="submit" id="lockBtn">打開日誌</button>
+        </form>
+    </div>
+
     <div class="success-modal" id="successModal">
         <div class="success-card">
             <div class="success-icon" id="successDog"></div>
@@ -1405,7 +1442,7 @@
             loadFailed: false    // F4：該日期載入失敗時封鎖送出，避免用預設值覆蓋既有資料
         };
         // F4
-        const EXPECTED_BACKEND_VERSION = 8;   // S1：重訓（上次紀錄、寫入「重訓」工作表）；S2：重訓區間讀取
+        const EXPECTED_BACKEND_VERSION = 9;   // S1：重訓（上次紀錄、寫入「重訓」工作表）；S2：重訓區間讀取；L1：上鎖
         const POST_TIMEOUT_MS = 20000;
         const BACKFILL_DAYS = 7;   // F2：今天與往前 6 天
 
@@ -1547,6 +1584,91 @@
             return `${year}-${month}-${day}`;
         }
 
+        // ===== L1：上鎖 =====
+        // 真正的鎖在後端：沒有通行碼，後端不給也不收任何紀錄。這裡只負責記住這台裝置的通行碼、在需要時詢問。
+        // 通行碼放在送出的內容裡，不放進網址。後端還是第 8 版時沿用原本的 GET，所以前後端不必同時更新。
+        const PASSCODE_KEY = 'energyJournal.passcode';
+        const LOCK_VERSION = 9;
+        let passcode = '';
+        try { passcode = localStorage.getItem(PASSCODE_KEY) || ''; } catch (e) { /* 略過 */ }
+
+        function postRead(code, query) {
+            return fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ type: 'read', passcode: code, query }),
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+            }).then(r => r.json());
+        }
+        const isOldBackend = json => typeof json.version === 'number' && json.version < LOCK_VERSION;
+
+        // 所有讀取都走這裡。query 例：{ date }、{ from, to }、{ week }
+        async function readBackend(query) {
+            const used = passcode;
+            let json = used ? await postRead(used, query) : null;
+            if (!json || isOldBackend(json)) {
+                json = await fetch(`${SCRIPT_URL}?${new URLSearchParams(query)}`).then(r => r.json());
+            }
+            if (json.locked) {
+                if (passcode !== used) return readBackend(query);   // 等回應時剛好輸入了新的通行碼
+                askPasscode(json.reason);
+                throw new Error('需要通行碼');
+            }
+            return json;
+        }
+
+        const LOCK_MESSAGES = {
+            wrong: '這組通行碼不對，再試一次。',
+            setup: '後端的通行碼要先設好，才能打開。',
+            network: '連不上，網路恢復後再按一次就好。',
+            empty: '先輸入通行碼。'
+        };
+        function askPasscode(reason) {
+            const lock = document.getElementById('lock');
+            if (!lock.hidden) return;
+            document.getElementById('lockDog').innerHTML = dogSvg('平常');
+            document.getElementById('lockMsg').textContent = reason === 'missing' ? '' : (LOCK_MESSAGES[reason] || '');
+            lock.hidden = false;
+            document.querySelector('.app').inert = true;
+            document.getElementById('passcode').focus();
+        }
+
+        async function submitPasscode(event) {
+            event.preventDefault();
+            const input = document.getElementById('passcode');
+            const btn = document.getElementById('lockBtn');
+            const msg = document.getElementById('lockMsg');
+            const code = input.value.trim();
+            if (btn.disabled) return;
+            if (!code) { msg.textContent = LOCK_MESSAGES.empty; return; }
+            btn.disabled = true;
+            msg.textContent = '確認中⋯';
+            let problem = null;
+            try {
+                const json = await postRead(code, { check: '1' });
+                if (json.locked) problem = json.reason;
+                else if (!json.success && !isOldBackend(json)) problem = 'network';
+            } catch (e) { problem = 'network'; }
+            btn.disabled = false;
+            if (problem) { msg.textContent = LOCK_MESSAGES[problem] || LOCK_MESSAGES.wrong; return; }
+
+            passcode = code;
+            try { localStorage.setItem(PASSCODE_KEY, code); } catch (e) { /* 這次打開期間仍然有效 */ }
+            input.value = '';
+            msg.textContent = '';
+            document.getElementById('lock').hidden = true;
+            document.querySelector('.app').inert = false;
+            reloadLocked();
+        }
+
+        // 打開後只補讀剛才被擋下的部分，已經填好、等著送出的內容不動
+        function reloadLocked() {
+            if (state.loadFailed) loadRecord(state.date);
+            if (weekState.loadFailed) loadWeek(weekState.week);
+            if (!weeklyData) loadWeeklyReview();
+            if (sState.lastState === 'failed') loadStrengthLast();
+            if (sView.state === 'failed') ensureViewData(true);
+        }
+
         // ===== 預填充：載入指定日期的資料（F2 起可為非今天）=====
         async function loadRecord(dateStr) {
             const loadIndicator = document.getElementById('loadIndicator');
@@ -1554,8 +1676,7 @@
             loadIndicator.textContent = '載入中⋯';
 
             try {
-                const response = await fetch(`${SCRIPT_URL}?date=${dateStr}`);
-                const result = await response.json();
+                const result = await readBackend({ date: dateStr });
                 if (dateStr !== state.date) return;   // 使用者已切到別的日期，丟棄舊回應
                 if (!result.success) throw new Error(result.error || '後端回傳失敗');
                 checkBackendVersion(result);
@@ -1672,7 +1793,7 @@
                 response = await fetch(SCRIPT_URL, {
                     method: 'POST',
                     mode: 'cors',
-                    body: JSON.stringify(payload),
+                    body: JSON.stringify(passcode ? Object.assign({ passcode }, payload) : payload),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     signal: ctrl.signal
                 });
@@ -1685,6 +1806,7 @@
             try { json = await response.json(); }
             catch (e) { return { ok: false, reason: 'bad-json', detail: `HTTP ${response.status}` }; }
             checkBackendVersion(json);
+            if (json.locked) { askPasscode(json.reason); return { ok: false, reason: 'locked', json }; }
             if (!response.ok || json.success !== true) return { ok: false, reason: 'rejected', detail: json.error || `HTTP ${response.status}`, json };
             const key = payload.type === 'week' ? 'week' : 'date';   // W1：週記以週一日期驗證
             if (json[key] !== payload[key]) return { ok: false, reason: 'date-mismatch', detail: `${json[key]} ≠ ${payload[key]}`, json };
@@ -1696,6 +1818,7 @@
                 case 'offline':
                 case 'network': return '連不上，這筆沒有送出去。網路恢復後再按一次就好。';
                 case 'timeout': return '二十秒沒有收到回應，這筆可能沒有寫進去。再按一次會覆蓋同一筆，不會重複。';
+                case 'locked': return '日誌上了鎖，這筆沒有送出去。輸入通行碼後再按一次就好。';
                 case 'rejected': return `後端沒有接受這筆：${r.detail}`;
                 case 'date-mismatch': return '回應的日期跟送出的不一樣，這筆先不算成功。重新整理後再試一次。';
                 case 'bad-json': return '收到的回應格式不對，這筆先不算成功。';
@@ -1882,8 +2005,8 @@
                 const to = ymdFromIndex(todayIdx);
                 const thisMon = ymdFromIndex(mondayIndex(todayIdx));
                 const [dailyRes, weekRes] = await Promise.allSettled([
-                    fetch(`${SCRIPT_URL}?from=${from}&to=${to}`).then(r => r.json()),
-                    fetch(`${SCRIPT_URL}?weeksFrom=${from}&weeksTo=${thisMon}`).then(r => r.json())
+                    readBackend({ from, to }),
+                    readBackend({ weeksFrom: from, weeksTo: thisMon })
                 ]);
                 const daily = dailyRes.status === 'fulfilled' ? dailyRes.value : null;
                 const wk = weekRes.status === 'fulfilled' ? weekRes.value : null;
@@ -2310,8 +2433,8 @@
             ind.textContent = '載入中⋯';
             try {
                 const [wk, daily] = await Promise.all([
-                    fetch(`${SCRIPT_URL}?week=${mon}`).then(r => r.json()),
-                    fetch(`${SCRIPT_URL}?from=${mon}&to=${weekSunday(mon)}`).then(r => r.json())
+                    readBackend({ week: mon }),
+                    readBackend({ from: mon, to: weekSunday(mon) })
                 ]);
                 if (seq !== weekState.loadSeq) return;   // 已切到別週
                 if (!wk.success) throw new Error(wk.error || '後端回傳失敗');
@@ -2802,7 +2925,7 @@
             sState.lastState = 'loading';
             renderStrengthIndicator();
             try {
-                const res = await fetch(`${SCRIPT_URL}?strengthLast=1`).then(r => r.json());
+                const res = await readBackend({ strengthLast: '1' });
                 if (!res.success) throw new Error(res.error || '後端回傳失敗');
                 if (typeof res.version !== 'number' || res.version < STRENGTH_MIN_VERSION || !res.last) {
                     sState.lastState = 'old';
@@ -3303,7 +3426,7 @@
             sView.state = 'loading';
             renderStrengthView();
             try {
-                const res = await fetch(`${SCRIPT_URL}?strengthFrom=${f}&strengthTo=${today}`).then(r => r.json());
+                const res = await readBackend({ strengthFrom: f, strengthTo: today });
                 if (token !== sView.token) return;
                 if (typeof res.version === 'number' && res.version < STRENGTH_VIEW_MIN_VERSION) {
                     sView.state = 'old';
