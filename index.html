@@ -998,9 +998,13 @@
         #dateStr { font-size: 28px; word-break: keep-all; }
         .slider-value .word, .slider-label > span, .sv-regions span { white-space: nowrap; }
         .day-mark { width: 92px; height: 88px; flex: none; }
-        /* 小狗：住在 D 裡。最上面那條線是牠的地板；到了日誌分頁，牠改坐在分數卡片上。小於 32px 的地方只放 D */
+        /* Dango：住在 D 裡的小狗。最上面那條線是牠的地板；到了日誌分頁，牠改坐在分數卡片上。小於 32px 的地方只放 D */
         .brand-dog { position: absolute; left: 0; bottom: 0; width: 193.3px; height: 55px; pointer-events: none; }
-        .app[data-tab="journal"] .brand-dog { display: none; }
+        .dog-name { font-family: var(--own); font-size: 14px; font-weight: 400; line-height: 1; color: var(--text-muted); }
+        .brand .dog-name { position: absolute; left: 184px; bottom: 7px; opacity: 0; }
+        .brand[data-rest="yes"] .dog-name { opacity: 1; transition: opacity 0.6s ease; }   /* 牠坐好了，名字才浮出來 */
+        .success-icon .dog-name { margin-top: 10px; }
+        .app[data-tab="journal"] .brand-dog, .app[data-tab="journal"] .brand .dog-name { display: none; }
         .brand[data-dog="in"] .brand-symbol { visibility: hidden; }
         .day-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
         .day-dog, .day-dog svg { display: block; width: 69px; height: 62px; }
@@ -1020,7 +1024,8 @@
     <div class="brand">
         <svg class="brand-d" viewBox="0 -7 96 119.5" aria-hidden="true"><path fill="#F2F4F1" d="M0 0H20V112H0ZM28 0H40A56 56 0 0 1 40 112H28V90H40A34 34 0 0 0 40 22H28Z"/><g id="dogHome"></g><g class="brand-symbol" transform="translate(28 38.5) scale(0.73)" fill="#5DB58C"><path class="energy" d="M4 10H44V13H4ZM26 11.5A6 6 0 1 1 38 11.5A6 6 0 1 1 26 11.5ZM4 22.5H44V25.5H4ZM14 24A6 6 0 1 1 26 24A6 6 0 1 1 14 24ZM4 35H44V38H4ZM6 36.5A6 6 0 1 1 18 36.5A6 6 0 1 1 6 36.5Z"/><path class="health" d="M14 21H34V27H14ZM8 10H14V38H8ZM34 10H40V38H34ZM2 17H6V31H2ZM42 17H46V31H42Z"/></g></svg>
         <span id="brandName">能量日誌</span>
-        <svg class="brand-dog" id="brandDog" viewBox="0 0 420 119.5" aria-hidden="true"></svg>
+        <svg class="brand-dog" id="brandDog" viewBox="0 0 420 119.5" role="img" aria-label="小狗 Dango"></svg>
+        <span class="dog-name" aria-hidden="true">Dango</span>
     </div>
     <div class="container">
       <!-- 分頁零：週記（W1，預設分頁）。文字為主，分數為輔且選填 -->
@@ -1719,7 +1724,7 @@
             }).join('');
         }
 
-        // ===== 小狗：住在 D 裡 =====
+        // ===== Dango：住在 D 裡的小狗 =====
         // 只畫圖，不讀也不改要送出的資料。情緒放在耳朵、尾巴和頭的角度，臉幾乎不動
         const DOG_O = '#FF9F2E', DOG_I = '#F2F4F1', DOG_K = '#1A1625';
         const DOG_EAR = `fill="${DOG_I}" stroke="${DOG_K}" stroke-width="2.5" stroke-linejoin="round"`;
@@ -1745,7 +1750,7 @@
                 + (DOG_MOODS[mood].wag ? `<path d="M29 -20Q32 -15 30 -9M35 -23Q40 -15 37 -6" stroke="${DOG_I}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` : '');
         }
         function dogSvg(mood) {
-            return `<svg viewBox="-36 -72 81 72.5" data-mood="${mood}" aria-hidden="true">${dogSitting(mood)}</svg>`;
+            return `<svg viewBox="-36 -72 81 72.5" data-mood="${mood}" role="img" aria-label="小狗 Dango：${mood}">${dogSitting(mood)}</svg>`;
         }
 
         // 日誌分頁：坐在分數卡片上，跟著滑桿變。先看電量，再看壓力，再看清晰；不記分數的日子就靜靜坐著
@@ -1791,6 +1796,7 @@
             const brand = document.querySelector('.brand'), name = document.getElementById('brandName');
             const x = DOG_START + (scene === 'walk' ? f : DOG_STEPS) * DOG_STRIDE;
             brand.dataset.dog = scene === 'home' || (scene === 'walk' && f < 17) ? 'in' : 'out';   // 牠還在 D 裡時先不放符號
+            brand.dataset.rest = scene === 'sit' ? 'yes' : 'no';
             document.getElementById('dogHome').innerHTML = scene === 'home' ? `<g transform="translate(48 99.5) scale(1.12)">${dogHead('平常')}</g>` : '';
             const body = scene === 'home' ? '' : scene === 'walk' ? dogWalking(f) : scene === 'turn' ? dogTurning() : scene === 'stand' ? dogStanding()
                 : dogSitting(document.querySelector('.app').dataset.tab === 'backfill' ? '想一下' : '平常');
@@ -2598,7 +2604,7 @@
         function showSuccess(title, text, onClose) {
             document.getElementById('successTitle').textContent = title || '今晚完成';
             document.getElementById('successText').innerHTML = text || '你又好好走過了<br>美好的一天';
-            document.getElementById('successDog').innerHTML = dogSvg(title === '記號留下了' ? '記住了' : '開心');
+            document.getElementById('successDog').innerHTML = dogSvg(title === '記號留下了' ? '記住了' : '開心') + '<div class="dog-name" aria-hidden="true">Dango</div>';
             document.getElementById('successModal').classList.add('show');
             setTimeout(() => {
                 document.getElementById('successModal').classList.remove('show');
