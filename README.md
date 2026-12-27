@@ -68,7 +68,7 @@
 - 讓「刻意不記」與「忘了記」在資料上分得開；設計判準見 [docs/prd-directions-2026-09.md](docs/prd-directions-2026-09.md)
 
 ### 🎨 設計亮點
-- 深色/淺色雙主題切換
+- 夜色底的個人品牌視覺：D 標誌、三條線三顆子（壓力、清晰、電量）
 - 響應式設計，支持手機和桌面
 - 實時字數統計
 - 流暢的用戶交互動畫
@@ -82,9 +82,8 @@
 - **後端**：Google Apps Script
 - **數據存儲**：Google Sheets
 - **主題字型**：
-  - Noto Sans TC（正文）
-  - Noto Serif TC（標題）
-  - 辰宇落雁體 Thin（花式標題）
+  - Noto Sans TC、Space Grotesk（介面與數字）
+  - LXGW WenKai TC（自己寫下的文字）
 
 ---
 
@@ -234,19 +233,14 @@ git push origin main
 
 ### 修改主題
 
-編輯 `index.html` 中的 `themes()` 函數，調整顏色變數：
-```javascript
-themes() {
-  return {
-    dusk: {
-      pageBg: '...',    // 背景
-      cardBg: '...',    // 卡片背景
-      accent: '...',    // 強調色
-      // 更多顏色...
-    }
-  }
-}
-```
+編輯 `index.html` 最上方 `:root` 的顏色變數：
+
+| 變數 | 用在哪裡 |
+|---|---|
+| `--bg`、`--card` | 底色與區塊 |
+| `--text`、`--text-muted` | 主要文字與次要文字 |
+| `--accent`（樹葉） | 身體與能量的資料：滑桿、子、部位色階 |
+| `--sun`（日光） | 每個畫面唯一的主要按鈕，以及目前的分頁 |
 
 ### 添加新活動按鈕
 
@@ -279,7 +273,7 @@ themes() {
 
 - UI/UX 設計：Claude Design
 - 後端邏輯：Google Apps Script
-- 字型：Google Fonts (Noto Sans/Serif TC)、辰宇落雁體
+- 字型：Google Fonts（Noto Sans TC、Space Grotesk、LXGW WenKai TC）
 
 ---
 
