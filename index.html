@@ -77,7 +77,7 @@
         }
 
         .load-indicator {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--text-muted);
             margin-top: 8px;
             min-height: 20px;
@@ -260,7 +260,7 @@
         }
 
         .char-count {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--text-muted);
             text-align: right;
             margin-top: 4px;
@@ -277,7 +277,16 @@
         }
 
         .error.show {
-            display: block;
+            display: grid;
+            grid-template-columns: 24px minmax(0, 1fr);
+            gap: 12px;
+        }
+        /* 出錯不用紅色：反色塊加一個注意圖標 */
+        .error::before {
+            content: "";
+            width: 24px;
+            height: 24px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3V11' stroke='%231A1625' stroke-width='2.4'/%3E%3Ccircle cx='10' cy='15.5' r='1.9' fill='%231A1625'/%3E%3C/svg%3E") center / contain no-repeat;
         }
 
         .submit-btn {
@@ -454,13 +463,17 @@
             grid-template-columns: repeat(8, 1fr);   /* 與 WEEKLY_WEEKS 一致，JS 也會覆寫 */
         }
         .weekly-week {
-            text-align: center;
-            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;   /* 日期比一欄寬，往兩邊各露一點 */
+            white-space: nowrap;
+            font-size: 14px;
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
         }
         .weekly-dots {
             display: flex;
+            align-self: stretch;
             justify-content: center;
             flex-wrap: wrap;
             gap: 2px;
@@ -572,7 +585,7 @@
             display: flex;
             flex-direction: column;
         }
-        .mx-label small { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .mx-label small { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         .mx-cell {
             justify-self: center;
             width: 34px;
@@ -841,15 +854,15 @@
         /* 已記的組：與上方兩欄對齊的表格，每格可直接改 */
         .s-set, .s-set-head {
             display: grid;
-            grid-template-columns: 52px 1fr 1fr 40px;
+            grid-template-columns: 56px 1fr 1fr 40px;
             gap: 8px;
             align-items: center;
         }
-        .s-set.bw, .s-set-head.bw { grid-template-columns: 52px 1fr 40px; }
-        .s-set-head { font-size: 12px; color: var(--text-muted); text-align: center; padding-bottom: 6px; }
+        .s-set.bw, .s-set-head.bw { grid-template-columns: 56px 1fr 40px; }
+        .s-set-head { font-size: 14px; color: var(--text-muted); text-align: center; padding-bottom: 6px; }
         .s-set { padding: 6px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-        .s-set .n { color: var(--text-muted); font-size: 12px; line-height: 1.3; }
-        .s-set .n small { display: block; font-size: 11px; }
+        .s-set .n { color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+        .s-set .n small { display: block; font-size: 14px; }
         .s-cell {
             width: 100%;
             min-width: 0;
@@ -931,7 +944,7 @@
         }
         .sv-nav button:disabled { opacity: 0.25; cursor: default; }
         .sv-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-        .sv-cal .dow { text-align: center; font-size: 13px; color: var(--text-muted); padding-bottom: 4px; }
+        .sv-cal .dow { text-align: center; font-size: 14px; color: var(--text-muted); padding-bottom: 4px; }
         .sv-cal button {
             width: 40px; max-width: 100%; height: 40px; justify-self: center; padding: 0;
             background: none; border: 2px solid transparent; border-radius: 50%;
@@ -944,23 +957,24 @@
         .sv-cal button:disabled { opacity: 0.3; cursor: default; }
         .sv-day { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
         .sv-day:empty { display: none; }
-        .sv-day-title { font-size: 13px; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 4px; }
+        .sv-day-title { font-size: 14px; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 4px; }
         .sv-session { font-size: 15px; font-weight: 500; color: var(--text); margin: 12px 0 2px; }
         .sv-ex { padding: 8px 0; border-top: 1px solid var(--border); }
         .sv-session + .sv-ex { border-top: none; }
         .sv-ex .nm { font-size: 16px; font-weight: 500; }
         .sv-ex .sg { font-size: 15px; color: var(--text-muted); line-height: 1.7; font-variant-numeric: tabular-nums; }
         .sv-ex .nt { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-top: 2px; }
-        .sv-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 6px 0; }
+        .sv-empty { font-size: 14px; color: var(--text-muted); text-align: center; padding: 6px 0; }
 
         .sv-heat { display: grid; gap: 3px; align-items: center; font-variant-numeric: tabular-nums; }
         .sv-heat .wk {
-            background: none; border: none; padding: 0 0 4px;
-            font-size: 12px; color: var(--text-muted); font-family: inherit; cursor: pointer;
+            align-self: end; background: none; border: none; padding: 0 0 4px; line-height: 1.3; white-space: nowrap;
+            font-size: 14px; color: var(--text-muted); font-family: inherit; cursor: pointer;
         }
+        .sv-heat .wk small { display: block; font-size: inherit; }
         .sv-heat .wk.sel { color: var(--text); font-weight: 700; }
-        .sv-heat .lb { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sv-heat .lb.rg { font-size: 13px; color: var(--text); font-weight: 600; padding-top: 6px; }
+        .sv-heat .lb { font-size: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sv-heat .lb.rg { font-size: 14px; color: var(--text); font-weight: 600; padding-top: 6px; }
         .sv-heat .c { height: 20px; border-radius: 0; border: none; padding: 0; cursor: pointer; }
         .sv-heat .c.rg { height: 26px; margin-top: 6px; }
         .sv-heat .c.sel { box-shadow: inset 0 0 0 1px var(--text); }
@@ -970,13 +984,13 @@
         .lv3 { background: rgba(93,181,140,0.52); }
         .lv4 { background: rgba(93,181,140,0.74); }
         .lv5 { background: rgba(93,181,140,0.96); }
-        .sv-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 13px; color: var(--text-muted); margin-top: 10px; }
+        .sv-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 14px; color: var(--text-muted); margin-top: 10px; }
         .sv-legend i { display: block; width: 14px; height: 10px; }
         /* 人體圖：正面（標註在左）、背面（標註在右），肌群依色階上色，引線拉到名稱 */
         .sv-weeknav { margin: -6px 0 6px; }
         .sv-weeklabel { flex: 1; text-align: center; font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
-        .sv-weeklabel small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-        .sv-body { margin: 0 -14px; }
+        .sv-weeklabel small { display: block; font-size: 14px; color: var(--text-muted); margin-top: 2px; }
+        .sv-body { margin: 0 -20px; }   /* 放大的名稱要左右都有位置：滿版到卡片邊 */
         .sv-body svg { display: block; width: 100%; height: auto; }
         .sv-body .bs { fill: rgba(255,255,255,0.06); stroke: var(--card); stroke-width: 1.4; stroke-linejoin: round; }   /* 不追蹤的部位 */
         .sv-body .bm { stroke: var(--card); stroke-width: 1.4; stroke-linejoin: round; transition: fill 0.25s ease; }   /* 縫線＝卡片底色，肌肉一塊一塊分開 */
@@ -984,23 +998,23 @@
         .sv-body .bl.on { stroke: rgba(93,181,140,0.9); }
         .sv-body .bdot { fill: rgba(242,244,241,0.3); }
         .sv-body .bdot.on { fill: var(--accent); }
-        .sv-body .bt { font-size: 12px; fill: rgba(242,244,241,0.36); font-family: inherit; }
+        .sv-body .bt { font-size: 15.5px; fill: rgba(242,244,241,0.36); font-family: inherit; }
         .sv-body .bt.on { fill: var(--text); }
-        .sv-body .bh { font-size: 12px; fill: var(--text-muted); text-anchor: middle; letter-spacing: 2px; }
+        .sv-body .bh { font-size: 15.5px; fill: var(--text-muted); text-anchor: middle; letter-spacing: 2px; }
         .bm.lv0 { fill: rgba(255,255,255,0.15); }
         .bm.lv1 { fill: rgba(93,181,140,0.22); }
         .bm.lv2 { fill: rgba(93,181,140,0.38); }
         .bm.lv3 { fill: rgba(93,181,140,0.56); }
         .bm.lv4 { fill: rgba(93,181,140,0.76); }
         .bm.lv5 { fill: rgba(93,181,140,0.96); }
-        .sv-regions { display: flex; justify-content: center; gap: 16px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+        .sv-regions { display: flex; justify-content: center; gap: 16px; margin-top: 6px; font-size: 14px; color: var(--text-muted); }
         .sv-regions span { display: flex; align-items: center; gap: 6px; }
         .sv-regions span.on { color: var(--text); }
         .sv-regions i { display: block; width: 14px; height: 14px; border-radius: 50%; }
         .sv-legend.mid { justify-content: center; }
         .sv-hint { margin: 10px 0 0; }
         .sv-compare { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
-        .sv-subtitle { flex: 1; text-align: center; font-size: 13px; color: var(--text-muted); letter-spacing: 1px; }
+        .sv-subtitle { flex: 1; text-align: center; font-size: 14px; color: var(--text-muted); letter-spacing: 1px; }
         .sv-week { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
         .sv-week:empty { display: none; }
         .sv-week .rg { font-size: 15px; font-weight: 500; color: var(--text); margin: 12px 0 2px; }
@@ -1034,7 +1048,7 @@
         .mark-stone { fill: var(--accent); }
         .week-marks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
         .week-marks svg { display: block; width: 100%; height: auto; }
-        .week-marks span { display: block; margin-top: 6px; text-align: center; font-size: 13px; color: var(--text-muted); }
+        .week-marks span { display: block; margin-top: 6px; text-align: center; font-size: 14px; color: var(--text-muted); }
         .week-marks .later { opacity: 0.35; }
         button:focus-visible, select:focus-visible, input:focus-visible, .back-today:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -2075,7 +2089,7 @@
 
             // 週標籤與密度點（實心＝有分數的天、空心＝跳過的天、小方塊＝有週記；其他不畫）
             const weeksEl = document.getElementById('weeklyWeeks');
-            weeksEl.style.gridTemplateColumns = `repeat(${WEEKLY_WEEKS}, 1fr)`;
+            weeksEl.style.gridTemplateColumns = `repeat(${WEEKLY_WEEKS}, minmax(0, 1fr))`;
             weeksEl.innerHTML = weeks.map((w, i) => {
                 const dots = (w.entry ? '<i class="week"></i>' : '') +
                     '<i></i>'.repeat(w.scored.length) + '<i class="hollow"></i>'.repeat(w.skipped);
@@ -3621,10 +3635,15 @@
                 MUSCLE_REGIONS.forEach(r => { regionMax = Math.max(regionMax, regionTotal(a, r).vol); });
             });
             const el = document.getElementById('svHeat');
-            el.style.gridTemplateColumns = `62px repeat(${HEAT_WEEKS}, 1fr)`;
+            el.style.gridTemplateColumns = `72px repeat(${HEAT_WEEKS}, minmax(0, 1fr))`;
             const cell = (w, lv, extra, title) => `<button type="button" class="c lv${lv}${extra}${w === sView.selWeek ? ' sel' : ''}"
                 onclick="selectHeatWeek('${w}')" aria-label="${escapeHtml(title)}"></button>`;
-            let html = '<div></div>' + weeks.map(w => `<button type="button" class="wk${w === sView.selWeek ? ' sel' : ''}" onclick="selectHeatWeek('${w}')">${shortMD(w)}</button>`).join('');
+            let html = '<div></div>' + weeks.map((w, i) => {
+                // 一欄放不下「12/22」：上面寫月份（換月才寫），下面寫日
+                const [m, d] = shortMD(w).split('/');
+                const month = i === 0 || shortMD(weeks[i - 1]).split('/')[0] !== m ? `${m}月` : '&nbsp;';
+                return `<button type="button" class="wk${w === sView.selWeek ? ' sel' : ''}" onclick="selectHeatWeek('${w}')" aria-label="${shortMD(w)} 那週"><small>${month}</small>${d}</button>`;
+            }).join('');
             MUSCLE_REGIONS.forEach(r => {
                 html += `<div class="lb rg">${r}</div>` + weeks.map(w => {
                     const lv = heatLevel(regionTotal(agg[w], r), regionMax);
@@ -3711,11 +3730,11 @@
         ];
         // [肌群, 錨點 x（離中線）, 錨點 y, 名稱的 y]；名稱的 y 依錨點排好，引線不交叉
         const BODY_FRONT_LABELS = [
-            ['front-delt', 36, 92, 80], ['side-delt', 46, 96, 97], ['chest', 17, 102, 114], ['serratus', 32, 126, 130],
-            ['biceps', 43, 135, 146], ['abs', 7, 144, 162], ['obliques', 21, 160, 178], ['quads', 20, 250, 252]
+            ['front-delt', 36, 92, 78], ['side-delt', 46, 96, 96], ['chest', 17, 102, 114], ['serratus', 32, 126, 131],
+            ['biceps', 43, 135, 148], ['abs', 7, 144, 165], ['obliques', 21, 160, 182], ['quads', 20, 250, 252]
         ];
         const BODY_BACK_LABELS = [
-            ['mid-back', 8, 96, 72], ['rear-delt', 38, 92, 88], ['rotator-cuff', 25, 103, 104], ['triceps', 45, 132, 124],
+            ['mid-back', 8, 96, 67], ['rear-delt', 38, 92, 86], ['rotator-cuff', 25, 103, 105], ['triceps', 45, 132, 124],
             ['lats', 22, 145, 142], ['erectors', 4, 170, 164], ['glute-med', 22, 194, 188], ['glutes', 16, 220, 212], ['hams', 17, 264, 262]
         ];
 
@@ -3736,7 +3755,7 @@
                 const tx = side === 'L' ? V.labelL : V.labelR;
                 const k = on ? ' on' : '';
                 return `<path class="bl${k}" d="M${lx},${ly} L${x},${ay}"/><circle class="bdot${k}" cx="${x}" cy="${ay}" r="1.8"/>`
-                    + `<text class="bt${k}" x="${tx}" y="${ly + 4}" text-anchor="${side === 'L' ? 'end' : 'start'}">${MUSCLE_BY_ID[id].name}</text>`;
+                    + `<text class="bt${k}" x="${tx}" y="${ly + 5}" text-anchor="${side === 'L' ? 'end' : 'start'}">${MUSCLE_BY_ID[id].name}</text>`;
             }).join('');
         }
 
@@ -3745,7 +3764,7 @@
             const mon = sView.selWeek;
             document.getElementById('svWeekLabel').innerHTML = `${shortMD(mon)}–${shortMD(weekSunday(mon))}<small>${mon === thisMonday() ? '這週' : ''}</small>`;
             document.getElementById('svWeekNext').disabled = mon >= thisMonday();
-            document.getElementById('svBody').innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="${shortMD(mon)} 那週練到的部位（正面與背面）">
+            document.getElementById('svBody').innerHTML = `<svg viewBox="-18 0 ${V.w + 36} ${V.h}" role="img" aria-label="${shortMD(mon)} 那週練到的部位（正面與背面）">
                 ${bodyFigure(V.frontX, BODY_FRONT, week, muscleMax)}
                 ${bodyFigure(V.backX, BODY_BACK, week, muscleMax)}
                 ${bodyLabels(BODY_FRONT_LABELS, V.frontX, 'L', week)}
