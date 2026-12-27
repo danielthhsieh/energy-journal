@@ -27,6 +27,7 @@
             --text: #F2F4F1;
             --text-muted: #B9B4C6;
             --accent: #5DB58C;
+            --leaf-soft: #BFE3C0;   /* 樹葉鋪成一整塊、上面要放夜字時用 */
             --sun: #FF9F2E;
             --ink: #1A1625;
             --field: #1A1625;
@@ -885,7 +886,7 @@
         .s-row.cur .nm { font-weight: 700; }
         .s-log-head { margin: -8px 0 24px; }
         /* 正在做的動作：整塊樹葉色，組間一眼就看到。一組＝一顆子 */
-        #sCurrent { background: var(--accent); color: var(--ink); --text: #1A1625; --text-muted: #1A1625; --outline: #1A1625; --border: rgba(26,22,37,0.35); --field: transparent; }
+        #sCurrent { background: var(--leaf-soft); color: var(--ink); --text: #1A1625; --text-muted: #1A1625; --outline: #1A1625; --border: rgba(26,22,37,0.35); --field: transparent; }
         #sCurrent .card-title { font-size: 28px; font-weight: 900; line-height: 1.25; }
         #sCurrent .text-input::placeholder { color: #1A1625; opacity: 0.8; }
         #sCurrent .mx-select.on { border-color: #1A1625; }
@@ -914,7 +915,7 @@
             color: var(--text-muted); font-size: 15px; font-family: inherit;
             font-variant-numeric: tabular-nums; cursor: pointer;
         }
-        .sv-cal button.has { background: var(--accent); color: var(--ink); font-weight: 700; }
+        .sv-cal button.has { background: var(--leaf-soft); color: var(--ink); font-weight: 700; }
         .sv-cal button.today { text-decoration: underline; text-underline-offset: 3px; }
         .sv-cal button.sel { border-color: var(--text); }
         .sv-cal button:disabled { opacity: 0.3; cursor: default; }
