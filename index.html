@@ -6,7 +6,7 @@
     <title>能量日誌</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
     <meta name="theme-color" content="#1A1625">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -44 200 200'%3E%3Cpath fill='%231A1625' d='M-52-44H148V156H-52Z'/%3E%3Cpath fill='%23F2F4F1' d='M0 0H20V112H0ZM28 0H40A56 56 0 0 1 40 112H28V90H40A34 34 0 0 0 40 22H28Z'/%3E%3Ccircle cx='46' cy='56' r='13' fill='%23FF9F2E'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -30,12 +30,13 @@
             --sun: #FF9F2E;
             --ink: #1A1625;
             --field: #1A1625;
-            --ui: 'Space Grotesk', 'Noto Sans TC', -apple-system, 'PingFang TC', sans-serif;
-            --own: 'LXGW WenKai TC', 'Noto Sans TC', serif;
+            --ui: 'Noto Serif TC', 'Songti TC', serif;
+            --own: 'LXGW WenKai TC', 'Noto Serif TC', serif;
         }
 
         body {
             font-family: var(--ui);
+            font-weight: 500;   /* 明體橫畫細，深色底上內文用 500 才清楚 */
             background: var(--bg);
             line-height: 1.5;
             color: var(--text);
@@ -50,6 +51,8 @@
             min-height: calc(100dvh - 40px - env(safe-area-inset-bottom));
         }
         .app > .container { flex: 1; width: 100%; }   /* flex 直排裡 margin:auto 會縮成內容寬，需明示寬度 */
+
+        button, input, select, textarea { font-weight: inherit; }
 
         .container {
             max-width: 480px;
@@ -615,7 +618,7 @@
             font-weight: 500;
             color: var(--text);
         }
-        .mx-subtitle span { display: block; font-weight: 400; font-size: 14px; color: var(--text-muted); font-family: inherit; letter-spacing: 0; margin-top: 2px; }
+        .mx-subtitle span { display: block; font-weight: 500; font-size: 14px; color: var(--text-muted); font-family: inherit; letter-spacing: 0; margin-top: 2px; }
 
         /* 分數（輔助）：預設不填，按一下才出現滑桿 */
         .score-row { margin-bottom: 18px; }

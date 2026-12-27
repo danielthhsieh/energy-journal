@@ -82,7 +82,7 @@
 - **後端**：Google Apps Script
 - **數據存儲**：Google Sheets
 - **主題字型**：
-  - Noto Sans TC、Space Grotesk（介面與數字）
+  - Noto Serif TC（介面與數字，夜色底用明體）
   - LXGW WenKai TC（自己寫下的文字）
 
 ---
@@ -273,7 +273,7 @@ git push origin main
 
 - UI/UX 設計：Claude Design
 - 後端邏輯：Google Apps Script
-- 字型：Google Fonts（Noto Sans TC、Space Grotesk、LXGW WenKai TC）
+- 字型：Google Fonts（Noto Serif TC、LXGW WenKai TC）
 
 ---
 
